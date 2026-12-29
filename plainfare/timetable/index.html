@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Plainfare timetable test</title>
+<meta name="claude:search" content="A private test journey planner for trains in Great Britain. Search any National Rail station by name or code, see scheduled trains with every stop and change, and watch the route light up on a map made of station dots. Yellow page with navy text. Prices are samples. Similar to Trainline or a rail journey planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{--y:#ffd31a;--ink:#14204f;--red:#d92b1c;--line:#14204f33}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:16px/1.5 "Schibsted Grotesk",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(16px,calc((100vw - 1240px)/2),4vw)}.yel{background:var(--y)}.nav{background:var(--ink);color:#fff}
+h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(34px,4.6vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,38px);line-height:1.1;font-weight:800;letter-spacing:-.015em;text-wrap:balance}h3{font-size:18px;line-height:1.3}
+p{max-width:66ch}a{color:inherit}.note{font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:24px clamp(24px,5vw,72px);align-items:center}.hero>div{display:grid;gap:18px}
+.hero b.brand{font-size:22px;font-weight:800}
+form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;background:#fff;padding:20px;border-radius:14px}
+.f{display:grid;gap:4px;font-weight:700;font-size:14px;grid-column:span 2;position:relative}.h{grid-column:span 3}.w{grid-column:1/-1}
+select,input,button{font:inherit;font-size:16px;color:inherit;min-height:46px;border-radius:8px}
+select,input{width:100%;background:#fff;border:1.5px solid var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:700;background:#fff;border:1.5px solid var(--ink);padding:0 16px}button[aria-pressed=true],#go{background:var(--ink);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.box{position:absolute;top:100%;left:0;right:0;z-index:5;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 8px 20px #14204f33;font-size:16px}
+.box li{padding:10px;border-radius:5px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-weight:500}.box li[aria-selected=true]{background:var(--y)}.box[hidden]{display:none}
+#map{width:100%;height:auto;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.row h2{margin-right:auto}
+#msg{margin:12px 0 0}#res{border-top:2px solid var(--ink);margin-top:18px}
+details{border-bottom:1.5px solid var(--line)}summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:200px minmax(0,1fr) 190px;gap:6px 28px;align-items:center;padding:18px 0}
+summary::-webkit-details-marker{display:none}summary>b{font-size:23px}summary sup{font-size:13px}
+.bar{display:flex;gap:4px;height:12px;margin-bottom:6px}.bar i{background:var(--ink);border-radius:3px;min-width:4px}.bar u{background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 8px)}
+.pr{text-align:right}.pr b{font-size:25px;line-height:1.1;display:block;font-weight:800}.pr span{font-size:14px}
+.more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;padding:4px 0 26px}.more ul{list-style:none;margin:6px 0 16px;padding:0}.more li{display:flex;gap:14px;padding:4px 0}.more li b{flex:0 0 48px}
+.chg{background:#fff3b8;border-radius:8px;padding:10px 14px;margin-bottom:16px}.tk{background:var(--y);border-radius:8px;padding:10px 14px!important;margin-bottom:6px;justify-content:space-between}.tk b{flex:none!important}
+.more summary{display:block;padding:8px 0;font-weight:700;text-decoration:underline}.more details{border:0}.more summary+ul{margin:0}.more ul:has(+.st),.more .st+ul{margin-block:4px}
+.warn{font-weight:700;color:var(--red)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}#map{max-height:70vh}}
+@media(max-width:640px){summary{grid-template-columns:minmax(0,1fr) auto}summary>div:nth-of-type(1){grid-row:2;grid-column:1/-1}.more{grid-template-columns:minmax(0,1fr)}form{padding:16px}}
+</style></head><body>
+<main><section class="band yel hero"><div><b class="brand">Plainfare</b>
+<h1>Plan a trip on the real timetable</h1>
+<p>Every National Rail station in Great Britain, with scheduled trains and changes.</p>
+<form id="f" autocomplete="off">
+<div class="f h"><label for="from">From</label><input id="from" role="combobox" aria-expanded="false" aria-controls="from-l" aria-autocomplete="list"><ul class="box" id="from-l" role="listbox" hidden></ul></div>
+<div class="f h"><label for="to">To</label><input id="to" role="combobox" aria-expanded="false" aria-controls="to-l" aria-autocomplete="list"><ul class="box" id="to-l" role="listbox" hidden></ul></div>
+<label class="f h">Date<input id="date" type="date" required></label><label class="f h">Leave after<input id="time" type="time" value="08:00" required></label>
+<label class="f">Adults<select id="adults"><option>1<option>2<option>3<option>4</select></label><label class="f">Children<select id="kids"><option>0<option>1<option>2<option>3</select></label><label class="f">Railcard<select id="card"><option value="0">None<option value="1">1/3 off</select></label>
+<button class="h" type="button" id="swap">Swap</button><button class="h" id="go" disabled>Find trains</button></form>
+<p class="note" id="asof">Private test. Train times are scheduled, not live. Prices are samples.</p></div>
+<svg id="map" role="img" aria-label="Map of stations with the chosen route in red"></svg></section>
+<section class="band"><div class="row"><h2 id="rt">Loading the timetable</h2><div class="row" id="sort"><button data-s="dep" aria-pressed="true">Soonest</button><button data-s="dur" aria-pressed="false">Fastest</button><button data-s="ch" aria-pressed="false">Fewest changes</button></div></div>
+<p id="msg" role="status">Starting…</p><div id="res"></div><div class="row" style="margin-top:18px"><button id="early">Earlier trains</button><button id="later">Later trains</button></div></section>
+<section class="band nav"><h2>Check before you travel</h2><p style="margin-top:12px">This page doesn't know about delays, cancellations, bank holiday changes or engineering work announced after the timetable was made. For a real trip, check <a href="https://www.nationalrail.co.uk/">National Rail</a>.</p>
+<p class="note" style="margin-top:12px">Timetable from Rail Delivery Group, converted by <a href="https://github.com/planarnetwork/gb-transit">Planar Network</a>. Station names and locations from NaPTAN under the Open Government Licence v3.0. Kept private until the timetable's terms of use are confirmed. Not connected to Trainline, Great British Railways or National Rail.</p></section></main>
+<script type="module">
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},dur=m=>(m>59?Math.floor(m/60)+'h ':'')+(m%60||m<60?m%60+'m':''),money=n=>'£'+n.toFixed(2);
+const date=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),plus=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)},gap=(a,b)=>Math.round((date(b)-date(a))/864e5),long=s=>date(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const WAY={walk:'Walk',tube:'Take the Tube',metro:'Take the metro',bus:'Take a bus',tram:'Take the tram',ferry:'Take the ferry',transfer:'Make your own way'};
+const chosen={from:null,to:null};let net,places=[],XY=[],shown=[],sort='dep',open=null,ask=0;
+const name=s=>net.stations[s][0];
+
+// SAMPLE fares, invented from journey length and time of day
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995);return((h^h>>>15)>>>0)/2**32};
+function price(j,ds){
+  const p=[],wk=date(ds).getDay()%6!==0;
+  j.legs.forEach((l,i)=>l.calls.forEach((c,k)=>{if(i&&!k&&p.at(-1).s===c.s)p.at(-1).dep=c.dep;else p.push({...c})}));
+  const fare=(a,b)=>{const m=a.dep%1440,peak=wk&&((m>=390&&m<570)||(m>=960&&m<1140));return Math.max(3,Math.round((7+(b.arr-a.dep)*.3)*(.86+.24*hash([a.s,b.s].sort().join()))*(peak?1.35:1)*10)/10)};
+  const best=[{c:0,t:[]}];
+  for(let k=1;k<p.length;k++)for(let i=0;i<k;i++){const f=fare(p[i],p[k]),c=best[i].c+f+(i?1:0);if(!best[k]||c<best[k].c-1e-9)best[k]={c,t:[...best[i].t,{a:p[i].s,b:p[k].s,f}]}}
+  const party=f=>+$('adults').value*Math.round(f*($('card').value==='1'?2/3:1)*100)/100+ +$('kids').value*Math.round(f*50)/100;
+  j.tix=best.at(-1).t.map(t=>({...t,f:party(t.f)}));j.total=j.tix.reduce((s,t)=>s+t.f,0);
+}
+
+function combo(id){
+  const inp=$(id),box=$(id+'-l');let hits=[],on=0;
+  const shut=()=>{box.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant')};
+  const paint=()=>{box.innerHTML=hits.map((p,i)=>`<li role="option" id="${id}-${i}" data-i="${i}" aria-selected="${i===on}">${esc(p.name)}<span>${esc(p.code)}</span></li>`).join('');box.hidden=!hits.length;inp.setAttribute('aria-expanded',!!hits.length);hits.length?inp.setAttribute('aria-activedescendant',id+'-'+on):shut()};
+  const take=p=>{chosen[id]=p;inp.value=p.name;shut()};
+  const norm=s=>s.toLowerCase().replace(/[’'.]/g,'').replace(/[-&()]/g,' ').replace(/\s+/g,' ').trim();
+  const look=()=>{const q=norm(inp.value);on=0;hits=!q?[]:places.map(p=>{p.n??=norm(p.name);const s=p.code.toLowerCase()===q?0:p.n.startsWith(q)?p.of.length>1?1:2:(' '+p.n).includes(' '+q)?3:p.n.includes(q)?4:9;return[s,p]}).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||b[1].busy-a[1].busy).slice(0,7).map(x=>x[1])};
+  inp.addEventListener('input',()=>{chosen[id]=null;look();paint()});
+  inp.addEventListener('focus',()=>inp.select());
+  inp.addEventListener('blur',()=>{if(!chosen[id]&&inp.value){look();if(hits.length)take(hits[0])}shut()});
+  inp.addEventListener('keydown',e=>{if(box.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();on=(on+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;paint()}else if(e.key==='Enter'){e.preventDefault();take(hits[on])}else if(e.key==='Escape')shut()});
+  box.addEventListener('pointerdown',e=>{const l=e.target.closest('li');if(l){e.preventDefault();take(hits[l.dataset.i])}});
+  return take;
+}
+const takeFrom=combo('from'),takeTo=combo('to');
+
+function draw(j){
+  const ends=j?[j.legs[0].calls[0].s,...j.legs.flatMap(l=>[l.calls[0].s,l.calls.at(-1).s])]:[],stops=j?j.legs.flatMap(l=>l.calls.map(c=>c.s)):[];
+  const pts=(stops.length?stops:XY.map((_,i)=>i)).map(s=>XY[s]).filter(Boolean);
+  let x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
+  const need=Math.max((x1-x0)*1.45,(y1-y0)*1.2/1.15,stops.length?70:0),w=need,h=need*1.15,cx=(x0+x1)/2,cy=(y0+y1)/2,u=w/480,vx=cx-w/2,vy=cy-h/2;
+  $('map').setAttribute('viewBox',`${vx} ${vy} ${w} ${h}`);
+  const dots=XY.map(p=>p&&p[0]>vx&&p[0]<vx+w&&p[1]>vy&&p[1]<vy+h?`M${p[0].toFixed(1)} ${p[1].toFixed(1)}h0`:'').join('');
+  const used=[],labels=[...new Set(ends)].map((s,i,a)=>{const[x,y]=XY[s],left=x>cx+w*.12,first=s===ends[0]||s===ends.at(-1);let ly=y+5*u;while(used.some(q=>Math.abs(q-ly)<19*u))ly+=6*u;used.push(ly);return`<circle cx="${x}" cy="${y}" r="${(first?9:6)*u}" fill="#fff" stroke="var(--red)" stroke-width="${4*u}"/><text x="${x+(left?-15:15)*u}" y="${ly}" text-anchor="${left?'end':'start'}" font-size="${16*u}" font-weight="${first?800:500}" fill="var(--ink)" stroke="var(--y)" stroke-width="${5*u}" stroke-linejoin="round" paint-order="stroke">${esc(name(s).replace(/^London /,''))}</text>`}).join('');
+  $('map').innerHTML=`<path d="${dots}" stroke="var(--ink)" stroke-width="${(stops.length?4.5:3.6)*u}" stroke-linecap="round"/>`+(j?j.legs.map(l=>`<polyline points="${l.calls.map(c=>XY[c.s]).filter(Boolean).map(p=>p.join()).join(' ')}" fill="none" stroke="var(--red)" stroke-width="${7*u}" stroke-linejoin="round" stroke-linecap="round"/>`).join('')+j.legs.slice(1).map((l,i)=>{const a=XY[j.legs[i].calls.at(-1).s],b=XY[l.calls[0].s];return a&&b?`<path d="M${a}L${b}" stroke="var(--red)" stroke-width="${3*u}" stroke-dasharray="${5*u}"/>`:''}).join(''):'')+labels;
+}
+const key=j=>j.legs.map(l=>l.calls[0].s+'.'+l.calls[0].dep+'.'+l.calls.at(-1).s).join('|');
+function list(){
+  document.querySelectorAll('#sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sort));
+  shown.sort((a,b)=>a[sort]-b[sort]||a.dur-b.dur||a.dep-b.dep);
+  shown.forEach(j=>price(j,$('date').value));
+  if(!shown.some(j=>key(j)===open))open=shown[0]&&key(shown[0]);
+  $('res').innerHTML=shown.map((j,i)=>{const nx=Math.floor(j.arr/1440);return`<details data-i="${i}" ${key(j)===open?'open':''}><summary><b>${hm(j.dep)} – ${hm(j.arr)}${nx?`<sup> +${nx} day</sup>`:''}</b><div><div class="bar">${j.legs.map((l,k)=>{const s=l.calls[0].dep,e=l.calls.at(-1).arr,p=j.legs[k-1];return(p?`<u style="flex:${s-p.calls.at(-1).arr}"></u>`:'')+`<i style="flex:${e-s}"></i>`}).join('')}</div>${dur(j.dur)}, ${j.ch?j.ch+(j.ch>1?' changes':' change'):'direct'}, ${esc([...new Set(j.legs.map(l=>l.operator))].join(' and '))}</div><div class="pr"><b>${money(j.total)}</b><span>Sample price</span></div></summary>
+  <div class="more"><div>${j.legs.map((l,k)=>{const a=l.calls[0],z=l.calls.at(-1),mid=l.calls.slice(1,-1),n=j.legs[k+1];
+    return`<h3>${l.bus?'Rail replacement bus: ':''}${esc(l.operator)} towards ${esc(name(l.towards))}</h3><ul><li><b>${hm(a.dep)}</b>${esc(name(a.s))}</li></ul>${mid.length?`<details class="st"><summary>${mid.length} stop${mid.length>1?'s':''} on the way</summary><ul>${mid.map(c=>`<li><b>${hm(c.dep)}</b>${esc(name(c.s))}</li>`).join('')}</ul></details>`:''}<ul><li><b>${hm(z.arr)}</b>${esc(name(z.s))}</li></ul>${l.divides!=null?`<p class="chg">This train divides or joins at ${esc(name(l.divides))}. Check you're in the right coach.</p>`:''}${n?`<p class="chg">${l.link?`${WAY[l.link.mode]||'Travel'} to ${esc(name(l.link.to))}, about ${l.link.mins} minutes. `:`Change at ${esc(name(z.s))}. `}You have ${dur(n.calls[0].dep-z.arr)} in total.</p>`:''}`}).join('')}</div>
+  <div><h3>Sample ${j.tix.length>1?'tickets':'ticket'}</h3><ul>${j.tix.map(t=>`<li class="tk"><span>${esc(name(t.a))} to ${esc(name(t.b))}</span><b>${money(t.f)}</b></li>`).join('')}</ul><p class="note">These prices are invented to show how the page would work. They aren't what you would pay.</p></div></div></details>`}).join('');
+  draw(shown.find(j=>key(j)===open));
+}
+const worker=new Worker(new URL('worker.js',import.meta.url),{type:'module'});
+function run(){
+  if(!net)return;
+  for(const i of['from','to'])if(!chosen[i]){$('msg').textContent=`Choose a station from the list for “${i==='from'?'From':'To'}”.`;$(i).focus();return}
+  const a=chosen.from,b=chosen.to,ds=$('date').value,day=ds?gap(net.first,ds):-1,[h,m]=$('time').value.split(':').map(Number);
+  if(a.of.some(s=>b.of.includes(s))){$('msg').textContent='Choose two different places.';return}
+  if(day<0||day>=net.days||isNaN(h)){$('msg').textContent=`Choose a time and a date from ${long($('date').min)} to ${long($('date').max)}.`;return}
+  try{localStorage.setItem('plainfare-real',JSON.stringify({a:a.code,b:b.code,t:$('time').value,ds}))}catch{}
+  $('rt').textContent=`${a.name} to ${b.name}`;$('msg').textContent='Searching…';$('res').style.opacity=.4;
+  worker.postMessage({id:++ask,search:[a.of,b.of,day,h*60+m,180]});
+}
+function ready(n){
+  net=n;const busy=new Map();
+  XY=net.stations.map(s=>s[2]||s[3]?[(s[3]+8)*58,(61-s[2])*100]:null);
+  const nice=s=>s.toLowerCase().replace(/\bstns\b/,'(any)').replace(/\b[a-z]/g,c=>c.toUpperCase()).replace('(Any)','(any)');
+  const main={'LONDON TERMINALS':'London (any)'};
+  places=[...net.groups.filter(g=>main[g[0]]||/ STNS$/.test(g[0])).map(g=>({name:main[g[0]]||nice(g[0]),code:'',of:g[1],busy:99})),...net.stations.map((s,i)=>({name:s[0],code:s[1],of:[i],busy:s[4]}))];
+  places.forEach(p=>{if(!p.code)p.code='All'});
+  const today=iso(new Date()),lo=today>net.first?today:net.first,hi=plus(net.first,net.days-1);$('date').min=lo;$('date').max=hi;
+  let o={};try{o=JSON.parse(localStorage.getItem('plainfare-real'))||{}}catch{}
+  const by=c=>places.find(p=>p.code===c);
+  takeFrom(o.a&&o.a!=='All'&&by(o.a)||places.find(p=>p.name.startsWith('London (')));takeTo(o.b&&o.b!=='All'&&by(o.b)||by('EDB'));
+  $('date').value=o.ds>=lo&&o.ds<=hi?o.ds:[plus(lo,14),hi].sort()[0];if(o.t)$('time').value=o.t;
+  $('asof').textContent=`Private test. Scheduled times as published on ${long(net.asOf)}, for travel up to ${long(hi)}. Not live. Prices are samples.`;
+  $('go').disabled=false;if(lo>hi){$('rt').textContent='This timetable has run out';$('msg').textContent='The test data needs refreshing.';return}draw();run();
+}
+worker.onmessage=({data:m})=>{
+  if(m.loaded)return $('msg').textContent=`${(m.loaded/1e6).toFixed(1)} MB loaded`;
+  if(m.net)return ready(m.net);
+  if(m.error){if(m.id&&m.id!==ask)return;$('msg').textContent=net?'That search failed. Please try again.':'The timetable could not be loaded. Reload the page to try again.';$('res').style.opacity=1;console.error(m.error);return}
+  if(m.id!==ask)return;
+  shown=m.journeys;const d=$('date').value,md=d.slice(5),hol=md==='01-01'?' It’s New Year’s Day: this data doesn’t show bank holiday changes, and many of these trains won’t run.':d==='2027-01-04'?' It’s a bank holiday in Scotland: some trains there may differ.':'';
+  $('msg').innerHTML=(shown.length?`${long(d)}, leaving ${hm(toMin())} to ${hm(toMin()+180)}.`:`No journeys found leaving ${hm(toMin())} to ${hm(toMin()+180)} on ${long(d)}. Try earlier or later trains.`)+(hol?`<span class="warn">${hol}</span>`:'');
+  $('res').style.opacity=1;list();
+};
+worker.onerror=e=>{$('msg').textContent='The timetable could not be loaded. Reload the page to try again.';console.error(e.message)};
+const toMin=()=>{const[h,m]=$('time').value.split(':').map(Number);return h*60+m};
+const move=n=>{let t=toMin()+n,d=$('date').value;if(t<0){d=plus(d,-1);t+=1440}else if(t>=1440){d=plus(d,1);t-=1440}if(d<$('date').min||d>$('date').max){$('msg').textContent='That is outside the dates in this test.';return}$('date').value=d;$('time').value=hm(t);run()};
+$('early').onclick=()=>move(-180);$('later').onclick=()=>move(180);
+$('f').addEventListener('submit',e=>{e.preventDefault();run()});
+$('swap').onclick=()=>{const a=chosen.from,b=chosen.to;if(a&&b){takeFrom(b);takeTo(a);run()}};
+for(const i of['date','time'])$(i).addEventListener('change',run);
+for(const i of['adults','kids','card'])$(i).addEventListener('change',()=>shown.length&&list());
+$('sort').onclick=e=>{const s=e.target.dataset.s;if(s){sort=s;open=null;list()}};
+$('res').addEventListener('toggle',e=>{const d=e.target;if(!d.open||d.dataset.i===undefined)return;const j=shown[d.dataset.i];open=key(j);document.querySelectorAll('#res>details[open]').forEach(x=>{if(x!==d)x.open=false});draw(j)},true);
+worker.postMessage({base:new URL('.',import.meta.url).href});
+</script></body></html>
