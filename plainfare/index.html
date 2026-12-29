@@ -52,6 +52,8 @@ summary>b{font-size:23px;font-variant-numeric:normal}
 .steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
 .steps li{border-top:8px solid var(--ink);padding-top:14px}.steps .done{border-color:var(--red)}.steps p{margin-top:6px}
 .nav .steps li{border-color:#ffffff55}.nav .steps .done{border-color:var(--y)}
+#live[hidden]{display:none}#live button{background:var(--y);color:var(--ink)}#ll{list-style:none;padding:0;margin:14px 0}
+#ll li{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:4px 20px;padding:14px 0;border-top:1px solid #ffffff44}#ll b{font-size:21px}#ll span:last-child{text-align:right}#ll .bad{color:var(--y);font-weight:700}
 footer{display:grid;gap:10px;font-size:14px}
 @media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.two{grid-template-columns:minmax(0,1fr)}#map{max-height:560px}}
 @media(max-width:640px){summary{grid-template-columns:minmax(0,1fr) auto}summary>div:nth-of-type(1){grid-row:2;grid-column:1/-1}.more{grid-template-columns:minmax(0,1fr)}form{padding:16px}.h{grid-column:span 3}.chk{grid-column:1/-1}#swap{grid-column:1/-1}#week button{font-size:13px;min-height:116px}#week b{font-size:14px}header.band{column-gap:12px}header a{font-size:14px}header b{font-size:19px!important}}
@@ -72,8 +74,10 @@ footer{display:grid;gap:10px;font-size:14px}
 <label class="chk"><input id="flex" type="checkbox">Let me take any train that day</label>
 <button type="button" id="swap">Swap direction</button>
 </form>
-<p class="note">Prototype: train times and fares are samples, so don't travel on them. You can't buy tickets here yet.</p>
+<p class="note">Prototype: planner times and fares are samples, so don't travel on them. You can't buy tickets here yet.</p>
 </div><svg id="map" viewBox="0 0 485 600" role="img" aria-label="Diagram of the sample rail network with the chosen route in red"></svg></section>
+
+<section class="band nav" id="live" hidden><div class="row"><h2 id="lt">Live trains now</h2><button id="again">Refresh</button></div><p id="ln" aria-live="polite"></p><ul id="ll"></ul><p class="note">Real departures in the next two hours, powered by National Rail Enquiries.</p></section>
 
 <section class="band" id="journeys"><div class="row"><h2 id="rt"></h2><div class="row" id="sort"><button data-s="price">Cheapest</button><button data-s="dur">Fastest</button><button data-s="ch">Fewest changes</button></div></div>
 <div id="week" aria-label="Lowest price each day"></div><div id="res" aria-live="polite"></div></section>
@@ -201,9 +205,26 @@ function refund(){
   $('owed').textContent=money(p*pc/100);
   $('why').textContent=pc?`${pc}% of your ${r?'return':'single'} ticket for arriving ${m} minutes late.${m<30?' Only if your operator pays from 15 minutes.':''}`:'Delay Repay starts at 15 minutes with most operators.';
 }
+// LIVE departures from server.js. Hidden where there is no server, such as a static preview.
+const CRS={Edinburgh:'EDB',Newcastle:'NCL',Darlington:'DAR',York:'YRK',Leeds:'LDS',Doncaster:'DON',Sheffield:'SHF',Manchester:'MAN',Liverpool:'LIV',Crewe:'CRE',Derby:'DBY',Leicester:'LEI',Peterborough:'PBO',Birmingham:'BHM',Coventry:'COV','Milton Keynes':'MKC',Reading:'RDG',Swindon:'SWI','Bath Spa':'BTH','Bristol Temple Meads':'BRI','Bristol Parkway':'BPW','Cheltenham Spa':'CNM',Newport:'NWP',Cardiff:'CDF'};
+const TERM=['KGX','KGX','EUS','EUS','PAD','PAD','STP'],esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+let ask=0;
+async function live(){
+  const me=++ask,v=V();if(v.a===v.b||!location.protocol.startsWith('http'))return;
+  // First train of the simplest route at any time of day
+  const j=routes(v.a,v.b,480).sort((p,q)=>p.ch-q.ch||p.dur-q.dur)[0];if(!j)return;
+  const l=j.legs[0],a=l.calls[0][0],b=l.calls.at(-1)[0],code=n=>n==='London'?TERM[l.li>>1]:CRS[n];
+  let d,status=0;
+  try{const r=await fetch(`/api/departures?from=${code(a)}&to=${code(b)}`);status=r.status;d=await r.json()}catch{}
+  if(me!==ask)return;
+  const ours=d&&(d.trains||d.error);$('live').hidden=!ours;if(!ours)return;
+  $('lt').textContent=`Live now: ${a} to ${b}`;
+  $('ln').textContent=status===503?'Live trains aren’t connected yet.':!d.trains?'Live times are unavailable right now. Try again in a minute.':!d.trains.length?'No direct trains in the next two hours.':b!==v.b?`This is the first part of your trip. Change at ${b} for ${v.b}.`:'';
+  $('ll').innerHTML=(d.trains||[]).map(t=>`<li><b>${esc(t.due)}</b><span>${esc(t.to)}, ${esc(t.operator)}${t.arrives&&!t.cancelled?`<br>Arrives ${esc(b)} ${esc(t.arrives)}`:''}${t.reason?`<br>${esc(t.reason)}`:''}</span><span class="${t.cancelled||t.expected!=='On time'?'bad':''}">${t.cancelled?'Cancelled':/^\d/.test(t.expected)?'Expected '+esc(t.expected):esc(t.expected)}${t.platform&&!t.cancelled?`<br>Platform ${esc(t.platform)}`:''}</span></li>`).join('');
+}
 const ids=['from','to','date','time','adults','kids','card','flex'];
 const save=()=>{try{localStorage.setItem('plainfare',JSON.stringify(Object.fromEntries(ids.map(i=>[i,i==='flex'?$(i).checked:$(i).value]))))}catch{}};
-const go=()=>{save();render()};
+const go=()=>{save();render();live()};
 const opts=Object.keys(S).sort().map(n=>`<option>${n}</option>`).join('');
 $('from').innerHTML=$('to').innerHTML=opts;$('from').value='London';$('to').value='Edinburgh';
 const today=iso(new Date());$('date').min=today;$('date').value=iso(day(today,7));
@@ -217,6 +238,7 @@ $('map').onclick=e=>{const g=e.target.closest('g');if(!g)return;$(pick).value=g.
 $('res').addEventListener('toggle',e=>{const d=e.target;if(!d.open)return;open=shown[d.dataset.i].id;document.querySelectorAll('#res details[open]').forEach(x=>{if(x!==d)x.open=false});draw(shown[d.dataset.i])},true);
 $('res').addEventListener('click',async e=>{const i=e.target.dataset.copy;if(i===undefined)return;try{await navigator.clipboard.writeText(text(shown[i]));e.target.textContent='Copied'}catch{e.target.textContent='Copy was blocked'}});
 $('d').addEventListener('input',refund);
-render();refund();
+$('again').onclick=live;
+render();refund();live();
 }
 </script></body></html>
