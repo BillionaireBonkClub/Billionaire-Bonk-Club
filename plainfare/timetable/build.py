@@ -154,7 +154,7 @@ pos = [(float(st[s]['stop_lon']) * .58, float(st[s]['stop_lat'])) for s in nodes
 far = lambda a, b: ((pos[a][0] - pos[b][0]) ** 2 + (pos[a][1] - pos[b][1]) ** 2) ** .5
 # Drop long hops where the same journey can be traced through stations in between
 import heapq
-near = {}
+hops, near = set(edges), {}
 for a, b in edges: near.setdefault(a, set()).add(b); near.setdefault(b, set()).add(a)
 for a, b in sorted(edges, key=lambda e: -far(*e)):
     limit, q, done = far(a, b) * 1.25, [(0, a)], set()
@@ -166,6 +166,6 @@ for a, b in sorted(edges, key=lambda e: -far(*e)):
         for y in near[x]:
             if (x, y) != (a, b) and d + far(x, y) <= limit: heapq.heappush(q, (d + far(x, y), y))
 (here / 'rail.json').write_text(json.dumps({'extra': [[round(float(st[s]['stop_lat']), 4), round(float(st[s]['stop_lon']), 4)] for s in list(nodes)[len(used):]],
-    'edges': sorted(edges), 'via': [[a, b, *max(d, key=d.get)] for (a, b), d in count.items()]}, separators=(',', ':')))
+    'edges': sorted(edges), 'hops': sorted(hops - edges), 'via': [[a, b, *max(d, key=d.get)] for (a, b), d in count.items()]}, separators=(',', ':')))
 print(f'{len(edges)} track sections')
 print(f'{len(full)} trains ({through} through portions), {len(used)} stations, {len(pats)} patterns, {len(out)/1e6:.1f} MB')

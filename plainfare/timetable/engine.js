@@ -45,8 +45,14 @@ function dayOf(T, day) {
   T.cache.set(day, made); return made;
 }
 
-export function search(T, from, to, day, after, window = 240) {
-  const { routes, at } = dayOf(T, day), n = T.net.stations.length, dest = new Set(to);
+// rules, all optional: avoid (stations no train may call at), avoidOps, onlyOps (operator names), noBus,
+// maxTrains, extra (minutes added to every change)
+export function search(T, from, to, day, after, window = 240, rules = {}) {
+  const { routes: all, at } = dayOf(T, day), n = T.net.stations.length, dest = new Set(to);
+  const shut = new Set((rules.avoid || []).filter(s => !dest.has(s) && !from.includes(s))), extra = rules.extra || 0, most = Math.min(MAX_TRAINS, rules.maxTrains || MAX_TRAINS);
+  const barred = T.net.operators.map(([name, bus]) => !!((rules.noBus && bus) || rules.avoidOps?.includes(name) || (rules.onlyOps?.length && !rules.onlyOps.includes(name))));
+  const routes = barred.includes(true) ? all.map(r => r.trips.some(x => barred[x.t.op]) ? { ...r, trips: r.trips.filter(x => !barred[x.t.op]) } : r) : all;
+  const mct = s => T.net.stations[s][4] + extra;
   const events = new Map();
   for (const s of from) for (const [r, i] of at[s]) {
     if (!(routes[r].flags[i] & 1) || i === routes[r].stops.length - 1) continue;
@@ -59,7 +65,7 @@ export function search(T, from, to, day, after, window = 240) {
     let marked = new Set();
     for (const s of events.get(d)) { ready[0][s] = d; how[0][s] = null; marked.add(s); for (let k = 1; k <= MAX_TRAINS; k++) if (d < ready[k][s]) { ready[k][s] = d; how[k][s] = null; } }
     const best = new Array(MAX_TRAINS + 1).fill(null);
-    for (let k = 1; k <= MAX_TRAINS && marked.size; k++) {
+    for (let k = 1; k <= most && marked.size; k++) {
       const scan = new Map();
       for (const s of marked) for (const [r, i] of at[s]) if (!(scan.get(r) <= i)) scan.set(r, i);
       marked = new Set();
@@ -72,15 +78,16 @@ export function search(T, from, to, day, after, window = 240) {
         const { stops, flags, trips } = routes[r]; let cur = trips.length, board = -1, prev = null;
         for (let i = first; i < stops.length; i++) {
           const s = stops[i], x = trips[cur];
+          if (shut.has(s)) { cur = trips.length; board = -1; prev = null; continue; }
           if (x && flags[i] & 2) {
             const a = x.start + x.arr[i];
             if (a < reach[k]) {
               const via = { prev, x, stops, board, off: i, link: null };
               if (dest.has(s)) { for (let j = k; j <= MAX_TRAINS; j++) reach[j] = Math.min(reach[j], a); best[k] = { arr: a, via }; }
               else {
-                set(s, a + T.net.stations[s][4], via);
+                set(s, a + mct(s), via);
                 for (const l of T.links[s]) if (l.days / 2 ** day & 1 && a % 1440 >= l.from && a % 1440 <= l.to) // leave one platform, travel, reach the next
-                  set(l.b, a + T.net.stations[s][4] + l.mins + T.net.stations[l.b][4], { ...via, link: l });
+                  if (!shut.has(l.b)) set(l.b, a + mct(s) + l.mins + T.net.stations[l.b][4], { ...via, link: l });
               }
             }
           }
@@ -106,4 +113,30 @@ export function search(T, from, to, day, after, window = 240) {
   const fit = found.filter(j => !found.some(o => o !== j && o.ch < j.ch && o.dep >= j.dep - 5 && o.arr <= j.arr + 10 && o.dur <= j.dur + 10));
   const quick = Math.min(...fit.map(j => j.dur));
   return fit.filter(j => j.dur <= quick * 1.5 + 20).sort((a, b) => a.dep - b.dep || a.arr - b.arr);
+}
+
+// A search with the extras people ask for: rules above, plus via (stations to pass through) and arriveBy.
+// With arriveBy, `time` is the latest arrival; otherwise it is the earliest departure.
+export function plan(T, { from, to, day, time, rules = {} }) {
+  const { via, arriveBy } = rules, custom = Object.keys(rules).length > 0;
+  const start = arriveBy ? Math.max(0, time - 720) : time, inTime = j => !arriveBy || j.arr <= time;
+  const go = window => {
+    if (!via?.length) return search(T, from, to, day, start, window, rules).filter(inTime);
+    const out = [];
+    for (const a of search(T, from, via, day, start, window, rules).slice(arriveBy ? -8 : 0).slice(0, 8)) {
+      const end = a.legs.at(-1), s = end.calls.at(-1).s, left = rules.maxTrains ? rules.maxTrains - a.legs.length + 1 : undefined;
+      const b = search(T, [s], to, day, a.arr, 240, { ...rules, ...(left && { maxTrains: left }) }).filter(j => {
+        const f = j.legs[0], stay = f.operator === end.operator && f.calls[0].dep === end.calls.at(-1).dep && f.towards === end.towards;
+        j.stay = stay; return stay || j.dep >= a.arr + T.net.stations[s][4] + (rules.extra || 0); }).sort((x, y) => x.arr - y.arr || y.dep - x.dep)[0];
+      if (!b) continue;
+      const legs = b.stay ? [...a.legs.slice(0, -1), { ...end, calls: [...end.calls.slice(0, -1), { ...end.calls.at(-1) }, ...b.legs[0].calls.slice(1)], link: b.legs[0].link }, ...b.legs.slice(1)] : [...a.legs, ...b.legs];
+      const j = { legs, dep: a.dep, arr: b.arr, dur: b.arr - a.dep, ch: legs.length - 1 };
+      if (rules.maxTrains && legs.length > rules.maxTrains) continue;
+      out.push(j);
+    }
+    return out.filter(j => inTime(j) && !out.some(o => o !== j && o.dep >= j.dep && o.arr <= j.arr && (o.dep > j.dep || o.arr < j.arr)));
+  };
+  let found = go(arriveBy ? time - start + 1 : 180), wide = false;
+  if (!found.length && custom && !arriveBy) { found = go(1440 - start); wide = found.length > 0; }
+  return { journeys: arriveBy ? found.slice(-6) : wide ? found.slice(0, 6) : found, wide };
 }

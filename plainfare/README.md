@@ -34,3 +34,11 @@ The zip comes from the releases of github.com/planarnetwork/gb-transit. The sour
 ## Donations
 
 Donations stay closed until `timetable/donate.js` names who receives the money and has a wallet address with its network, or an https card donation link. Only put public details there, never a private key or recovery phrase.
+
+## Map
+
+`build_tracks.py` traces the real track between stations and `build_map.py` makes the coast, towns, water and hills. Each file's header lists its inputs: Overture Maps extracts (ODbL, from OpenStreetMap) and AWS terrain tiles. Run `build.py` first. Keep the credits in the page footer.
+
+## Buffer, the assistant
+
+`chat.js` is the window and `ask.js` turns a message into a search. The AI only fills in the search (places, times, things to avoid). `engine.js` finds the trains, so replies can't contain invented ones. As a claude.ai page it uses each visitor's own Claude account. Anywhere else, or if they decline, `basic()` handles plainly worded trips without AI. A public site would need a server endpoint with an API key, plus rate limits and a spending cap.
