@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plainfare rail planner</title>
+<meta name="claude:search" content="A working prototype of a UK train ticket planner with no booking fee. Search journeys between 25 stations, compare a week of prices, find cheaper split tickets and work out Delay Repay. Yellow page with a navy rail map that lights up the chosen route. Similar to Trainline; train times and fares are samples.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{--y:#ffd31a;--ink:#14204f;--red:#d92b1c;--w:#fff;--line:#14204f33}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;color-scheme:light;background:var(--w);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,4.5vw,68px) max(16px,calc((100vw - 1240px)/2),4vw)}
+.yel{background:var(--y)}.nav{background:var(--ink);color:#fff}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,4.6vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.08;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:19px;line-height:1.25}p{max-width:66ch}a{color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding-block:18px 0!important}
+header b{font-size:22px;font-weight:800;margin-right:auto}header a{padding:10px 0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:24px clamp(24px,5vw,72px);align-items:center;padding-top:20px}
+.hero>div{display:grid;gap:18px}
+form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;background:var(--w);padding:20px;border-radius:14px}
+label{display:grid;gap:4px;font-weight:700;font-size:14px;grid-column:span 2}.h{grid-column:span 3}
+select,input,button{font:inherit;font-size:16px;color:inherit;min-height:46px;border-radius:8px}
+select,input:not([type=checkbox]){width:100%;background:#fff;border:1.5px solid var(--ink);padding:0 10px}
+button{cursor:pointer;font-weight:700;background:#fff;border:1.5px solid var(--ink);padding:0 16px}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;grid-column:span 4;font-size:15px}.chk input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+#swap{grid-column:span 2}
+#map{width:100%;max-height:640px;display:block}#map text{font-size:15px;font-weight:500;fill:var(--ink);paint-order:stroke;stroke:var(--y);stroke-width:5px;stroke-linejoin:round}#map g{cursor:pointer}
+#map .on text{font-weight:800}
+.note{font-size:14px}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:22px 0}
+#week button{display:grid;align-content:end;justify-items:center;padding:8px 2px;min-height:128px;line-height:1.25;font-size:14px;border-color:transparent;background:#fff8d6}
+#week i{display:block;width:60%;background:var(--y);border-radius:4px 4px 0 0;margin-bottom:6px}
+#week .low i{background:var(--red)}#week button[aria-pressed=true]{background:var(--ink)}#week b{font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.row h2{margin-right:auto}
+#res{border-top:2px solid var(--ink)}
+#res details{border-bottom:1.5px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:190px minmax(0,1fr) 210px;gap:6px 28px;align-items:center;padding:18px 0}
+summary::-webkit-details-marker{display:none}
+summary>b{font-size:23px;font-variant-numeric:normal}
+.bar{display:flex;gap:4px;height:12px;margin-bottom:6px}.bar i{background:var(--ink);border-radius:3px}.bar u{background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 8px)}
+.pr{text-align:right}.pr b{font-size:27px;line-height:1.1;display:block;font-weight:800}.pr span{font-size:14px}.sv{color:var(--red);font-weight:700}
+.more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;padding:4px 0 26px}
+.more ul{list-style:none;margin:8px 0 14px;padding:0}.more li{display:flex;gap:14px;padding:5px 0}.more li b{font-variant-numeric:normal}
+.tk{background:var(--y);border-radius:8px;padding:10px 14px!important;margin-bottom:6px;justify-content:space-between}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,6vw,88px);align-items:center}
+.two>div{display:grid;gap:14px}
+.big{font-size:clamp(56px,9vw,104px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.dr{border-radius:14px;padding:22px}.dr form{padding:0;background:none}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.steps li{border-top:8px solid var(--ink);padding-top:14px}.steps .done{border-color:var(--red)}.steps p{margin-top:6px}
+.nav .steps li{border-color:#ffffff55}.nav .steps .done{border-color:var(--y)}
+footer{display:grid;gap:10px;font-size:14px}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.two{grid-template-columns:minmax(0,1fr)}#map{max-height:560px}}
+@media(max-width:640px){summary{grid-template-columns:minmax(0,1fr) auto}summary>div:nth-of-type(1){grid-row:2;grid-column:1/-1}.more{grid-template-columns:minmax(0,1fr)}form{padding:16px}.h{grid-column:span 3}.chk{grid-column:1/-1}#swap{grid-column:1/-1}#week button{font-size:13px;min-height:116px}#week b{font-size:14px}header.band{column-gap:12px}header a{font-size:14px}header b{font-size:19px!important}}
+@media(max-width:440px){.steps{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="band yel"><b>Plainfare</b><a href="#journeys">Journeys</a><a href="#refund">Delay refunds</a><a href="#plan">The plan</a></header>
+<main>
+<section class="band yel hero"><div>
+<h1>Train tickets without the booking fee</h1>
+<p>Search once and see the cheapest way to buy the trip, including when several tickets on the same train beat one.</p>
+<form id="f">
+<label class="h">From<select id="from"></select></label><label class="h">To<select id="to"></select></label>
+<label class="h">Date<input id="date" type="date" required></label><label class="h">Leave after<input id="time" type="time" value="07:30" required></label>
+<label>Adults<select id="adults"><option>1<option>2<option>3<option>4</select></label>
+<label>Children<select id="kids"><option>0<option>1<option>2<option>3</select></label>
+<label>Railcard<select id="card"><option value="0">None<option value="1">1/3 off</select></label>
+<label class="chk"><input id="flex" type="checkbox">Let me take any train that day</label>
+<button type="button" id="swap">Swap direction</button>
+</form>
+<p class="note">Prototype: train times and fares are samples, so don't travel on them. You can't buy tickets here yet.</p>
+</div><svg id="map" viewBox="0 0 485 600" role="img" aria-label="Diagram of the sample rail network with the chosen route in red"></svg></section>
+
+<section class="band" id="journeys"><div class="row"><h2 id="rt"></h2><div class="row" id="sort"><button data-s="price">Cheapest</button><button data-s="dur">Fastest</button><button data-s="ch">Fewest changes</button></div></div>
+<div id="week" aria-label="Lowest price each day"></div><div id="res" aria-live="polite"></div></section>
+
+<section class="band yel two"><div><h2>What Trainline can add to a UK booking</h2><p class="big">£2.79</p><p>Trainline's help page says its fee is mostly between 59p and £2.79 for UK journeys booked from the UK. Same-day bookings in its app have no fee.</p></div>
+<div><h2>What Plainfare would add</h2><p class="big">£0</p><p>The first price you see is the price you pay. If one ticket is cheapest, we say so. If splitting saves money, all of the saving is yours.</p></div></section>
+
+<section class="band two" id="refund"><div><h2>Train late? See what you're owed</h2><p>Delay Repay pays back part of your fare whatever caused the delay. Most operators in England pay from 15 minutes, though some start at 30. Claim from the train company, usually within 28 days.</p></div>
+<div class="dr yel"><form id="d" class="yel"><label class="h">Ticket price (£)<input id="paid" type="number" inputmode="decimal" min="0" step="0.01" value="64.00"></label><label class="h">Ticket type<select id="kind"><option value="s">Single<option value="r">Return</select></label>
+<label class="h" style="grid-column:1/-1">Minutes late arriving<input id="late" type="number" inputmode="numeric" min="0" value="42"></label></form>
+<p class="big" id="owed" aria-live="polite"></p><p id="why"></p></div></section>
+
+<section class="band nav" id="plan"><h2>From prototype to selling real tickets</h2>
+<ol class="steps"><li class="done"><h3>Working planner</h3><p>Built. Search, split tickets, weekly prices and refunds run on sample data in this page.</p></li>
+<li><h3>Real trains and fares</h3><p>Connect official timetable, live running and fares data in place of the samples.</p></li>
+<li><h3>Sell through a partner</h3><p>Join a retailer that is already licensed. This is quicker than getting a licence first, but still needs industry approval.</p></li>
+<li><h3>Our own licence</h3><p>Get a Rail Delivery Group licence and accreditation, then handle payments, refunds and support.</p></li></ol></section>
+
+<section class="band two"><div><h2>Why build it?</h2><p>A post on X by Politics UK, dated 29 December 2026, says Great British Railways' website and app will cost taxpayers over £800 million. We haven't confirmed that figure or what it covers.</p></div>
+<div><p>A page like this isn't a like-for-like replacement for a national ticketing system, which must also handle payments, refunds, accessibility and every fare in the country. It does show how clear the part passengers see could be.</p></div></section>
+</main>
+<footer class="band yel"><p>Plainfare is a working name for an independent prototype. It isn't connected to Trainline, Great British Railways or National Rail.</p>
+<p>Sources: <a href="https://support.thetrainline.com/hc/en-gb/articles/5186714306591-Fees">Trainline fees</a>, <a href="https://www.orr.gov.uk/monitoring-regulation/rail/passengers/consumer-law-investigation-and-enforcement/online-ticket-fees">ORR on online ticket fees</a>, <a href="https://raildeliverygroup.com/our-services/rdg-accreditation.html">Rail Delivery Group accreditation</a>.</p></footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+// Station: x, y, label side (r/l/t/b) on the diagram
+const S={'London':[390,520,'b'],'Edinburgh':[90,40,'b'],'Newcastle':[270,90,'r'],'Darlington':[270,145,'r'],'York':[300,205,'r'],'Leeds':[225,215,'t'],'Doncaster':[325,270,'r'],'Sheffield':[235,285,'l'],'Manchester':[135,245,'t'],'Liverpool':[45,245,'t'],'Crewe':[80,315,'l'],'Derby':[235,335,'l'],'Leicester':[280,370,'l'],'Peterborough':[365,375,'r'],'Birmingham':[165,395,'l'],'Coventry':[215,428,'b'],'Milton Keynes':[280,460,'b'],'Reading':[310,520,'b'],'Swindon':[245,520,'b'],'Bath Spa':[195,565,'b'],'Bristol Temple Meads':[115,565,'b'],'Bristol Parkway':[150,505,'l'],'Cheltenham Spa':[160,438,'l'],'Newport':[75,484,'t'],'Cardiff':[34,540,'b']};
+// SAMPLE timetable: first departure, interval, then [station, minutes from start]
+const L=[
+[330,60,[['London',0],['Peterborough',46],['Doncaster',95],['York',114],['Darlington',142],['Newcastle',172],['Edinburgh',262]]],
+[345,60,[['London',0],['Peterborough',46],['Doncaster',96],['Leeds',133]]],
+[340,30,[['London',0],['Milton Keynes',30],['Crewe',95],['Manchester',128]]],
+[350,30,[['London',0],['Milton Keynes',30],['Coventry',60],['Birmingham',81]]],
+[335,30,[['London',0],['Reading',23],['Swindon',52],['Bath Spa',79],['Bristol Temple Meads',93]]],
+[348,30,[['London',0],['Reading',23],['Swindon',50],['Bristol Parkway',76],['Newport',100],['Cardiff',115]]],
+[332,30,[['London',0],['Leicester',66],['Derby',94],['Sheffield',126]]],
+[360,60,[['Bristol Temple Meads',0],['Bristol Parkway',10],['Cheltenham Spa',41],['Birmingham',86],['Derby',128],['Sheffield',162],['Leeds',208],['York',234]]],
+[325,30,[['Liverpool',0],['Manchester',48],['Leeds',104],['York',129]]]];
+const LINES=L.flatMap(([a,n,s])=>{const T=s.at(-1)[1];return[[a,n,s],[a+7,n,[...s].reverse().map(([k,m])=>[k,T-m])]]});
+const LAST=1320,money=n=>'£'+n.toFixed(2),hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dur=m=>(m>59?Math.floor(m/60)+'h ':'')+(m%60?m%60+'m':'');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d+n)};
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995);return((h^h>>>15)>>>0)/2**32};
+let sort='price',pick='from',open=null;
+
+// Journeys of up to three trains; each leg takes the next train on a line
+function routes(a,b,t0){
+  const out=[];
+  const go=(at,t,legs,seen)=>{
+    LINES.forEach(([st,ev,stops],li)=>{
+      if(legs.length&&legs.at(-1).li>>1===li>>1)return;
+      const i=stops.findIndex(s=>s[0]===at);if(i<0||i===stops.length-1)return;
+      const k=Math.max(0,Math.ceil((t-st-stops[i][1])/ev)),runs=legs.length?1:Math.ceil(480/ev);
+      for(let r=0;r<runs;r++){
+        const s=st+(k+r)*ev;if(s>LAST)break;
+        const j=stops.findIndex(x=>x[0]===b),upto=j>i?j:stops.length-1;
+        for(let e=i+1;e<=upto;e++){
+          const x=stops[e][0];if(seen.includes(x)&&x!==b)continue;if(j>i&&e!==j)continue;
+          const leg={li,calls:stops.slice(i,e+1).map(([n,m])=>[n,s+m])},all=[...legs,leg];
+          if(x===b)out.push(all);
+          else if(all.length<3)go(x,s+stops[e][1]+(x==='London'?50:8),all,[...seen,...leg.calls.map(c=>c[0])]);
+        }}})};
+  go(a,t0,[],[a]);
+  const js=out.map(legs=>({legs,dep:legs[0].calls[0][1],arr:legs.at(-1).calls.at(-1)[1],ch:legs.length-1})).sort((p,q)=>p.ch-q.ch||p.arr-q.arr);
+  const keep=[];
+  for(const j of js){j.dur=j.arr-j.dep;if(!keep.some(k=>k.dep>=j.dep&&k.arr<=j.arr))keep.push(j)}
+  const quick=Math.min(...keep.map(j=>j.dur));
+  return keep.filter(j=>j.dep<t0+300&&j.dur<=quick*1.4+15||j.dur===quick).sort((p,q)=>p.dep-q.dep).slice(0,8);
+}
+// SAMPLE fares: distance, demand, how far ahead, and variation by station pair
+function fare(a,b,mins,dep,ds,flex){
+  const d=day(ds,0),n=new Date(),ahead=Math.max(0,Math.round((d-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)),wk=d.getDay()%6!==0;
+  const m=dep%1440,peak=wk&&((m>=390&&m<570)||(m>=960&&m<1140)),pair=.86+.24*hash([a,b].sort().join()),trip=flex?1:.93+.14*hash(a+b+dep+ds);
+  return Math.max(3,Math.round((7+mins*.33)*pair*trip*(peak?1.35:1)*(flex?1.45:Math.max(.62,1-ahead*.02))*10)/10);
+}
+// Cheapest set of tickets covering every calling point on the journey
+function price(j,ds,flex){
+  const p=[];
+  j.legs.forEach((l,i)=>l.calls.forEach(([n,t],c)=>{if(i&&!c)p.at(-1).dep=t;else p.push({n,arr:t,dep:t})}));
+  const cost=(i,k)=>fare(p[i].n,p[k].n,p[k].arr-p[i].dep,p[i].dep,ds,flex);
+  const best=[{c:0,t:[]}];
+  for(let k=1;k<p.length;k++)for(let i=0;i<k;i++){
+    const f=cost(i,k),c=best[i].c+f+(i?1:0); // a split must save at least £1
+    if(!best[k]||c<best[k].c-1e-9)best[k]={c,t:[...best[i].t,{a:p[i].n,b:p[k].n,f}]}}
+  const one=cost(0,p.length-1),t=best.at(-1).t;
+  return{...j,one,tix:t,price:t.reduce((s,x)=>s+x.f,0)};
+}
+const V=()=>({a:$('from').value,b:$('to').value,ds:$('date').value,t:$('time').value,flex:$('flex').checked});
+const party=f=>{const ad=Math.round(f*($('card').value==='1'?2/3:1)*100)/100;return +$('adults').value*ad+ +$('kids').value*Math.round(f*50)/100};
+const total=j=>j.tix.reduce((s,x)=>s+party(x.f),0);
+function find(ds){const v=V(),[h,m]=v.t.split(':').map(Number);return routes(v.a,v.b,h*60+m).map(j=>{const q=price(j,ds,v.flex);q.total=total(q);q.through=party(q.one);q.id=q.legs.map(l=>l.li+'.'+l.calls[0][1]+l.calls[0][0]).join('|');return q})}
+const text=j=>`${V().a} to ${V().b}, ${$('date').value}\n`+j.legs.map(l=>`${hm(l.calls[0][1])} ${l.calls[0][0]} to ${hm(l.calls.at(-1)[1])} ${l.calls.at(-1)[0]}`).join('\n')+`\nTickets: ${j.tix.map(x=>`${x.a} to ${x.b} ${money(party(x.f))}`).join('; ')}\nTotal ${money(j.total)} (sample times and fares)`;
+
+function draw(j){
+  const seg=(c)=>c.map(([n])=>S[n].slice(0,2).join()).join(' '),v=V();
+  const stops=j?j.legs.flatMap(l=>l.calls.map(c=>c[0])):[v.a,v.b];
+  $('map').innerHTML=L.map(l=>`<polyline points="${seg(l[2])}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>`).join('')
+  +(j?j.legs.map(l=>`<polyline points="${seg(l.calls)}" fill="none" stroke="var(--red)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>`).join(''):'')
+  +Object.entries(S).map(([n,[x,y,s]])=>{const on=stops.includes(n),end=n===v.a||n===v.b,w={r:[17,5,'start'],l:[-14,5,'end'],t:[0,-16,'middle'],b:[0,29,'middle']}[s];
+   return`<g data-n="${n}" class="${on?'on':''}"><circle cx="${x}" cy="${y}" r="20" fill="transparent"/><circle cx="${x}" cy="${y}" r="${end?11:6}" fill="#fff" stroke="var(--${on?'red':'ink'})" stroke-width="${end?6:3.5}"/><text x="${Math.max(x+w[0],n==='Cardiff'||n==='Liverpool'?34:0)}" y="${y+w[1]}" text-anchor="${w[2]}">${n.replace(' Temple Meads','')}</text></g>`}).join('');
+}
+let shown=[];
+function render(){
+  const v=V();
+  document.querySelectorAll('#sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sort));
+  $('rt').textContent=`${v.a} to ${v.b}`;
+  if(v.a===v.b||!v.ds||!v.t){shown=[];$('week').innerHTML='';$('res').innerHTML=`<p style="padding:24px 0">${v.a===v.b?'Choose two different stations.':'Choose a date and time.'}</p>`;return draw()}
+  const days=[...Array(7)].map((_,i)=>{const d=day(v.ds,i-(+$('week').dataset.off||0)),ds=iso(d),r=find(ds);return{d,ds,r,min:r.length?Math.min(...r.map(j=>j.total)):null}});
+  const mins=days.map(d=>d.min).filter(x=>x!==null),hi=Math.max(...mins),lo=Math.min(...mins);
+  $('week').innerHTML=days.map(x=>`<button data-d="${x.ds}" aria-pressed="${x.ds===v.ds}" class="${x.min===lo?'low':''}"><i style="height:${x.min===null?0:Math.round(x.min/hi*52)}px"></i><span>${x.d.toLocaleDateString('en-GB',{weekday:'short'})} ${x.d.getDate()}</span><b>${x.min===null?'None':'£'+Math.round(x.min)}</b></button>`).join('');
+  shown=find(v.ds).sort((p,q)=>p[sort==='price'?'total':sort]-q[sort==='price'?'total':sort]||p.dur-q.dur||p.dep-q.dep);
+  if(!shown.length){$('res').innerHTML='<p style="padding:24px 0">No trains left after that time in the sample timetable. Try leaving earlier.</p>';return draw()}
+  if(!shown.some(j=>j.id===open))open=shown[0].id;
+  $('res').innerHTML=shown.map((j,i)=>{const sv=j.through-j.total,n=j.tix.length;
+   return`<details data-i="${i}" ${j.id===open?'open':''}><summary><b>${hm(j.dep)} – ${hm(j.arr)}</b><div><div class="bar">${j.legs.map((l,k)=>{const s=l.calls[0][1],e=l.calls.at(-1)[1],p=j.legs[k-1];return(p?`<u style="flex:${s-p.calls.at(-1)[1]}"></u>`:'')+`<i style="flex:${e-s}"></i>`}).join('')}</div>${dur(j.dur)}, ${j.ch?`change at ${j.legs.slice(1).map(l=>l.calls[0][0]).join(' and ')}`:'direct'}</div><div class="pr"><b>${money(j.total)}</b><span class="${n>1?'sv':''}">${n>1?`${n} tickets, saves ${money(sv)}`:'1 ticket is cheapest'}</span></div></summary>
+   <div class="more"><div>${j.legs.map((l,k)=>`<h3>${k?'Then the ':'The '}${hm(l.calls[0][1])} from ${l.calls[0][0]}</h3><ul>${l.calls.map(c=>`<li><b>${hm(c[1])}</b>${c[0]}</li>`).join('')}</ul>`).join('')}</div>
+   <div><h3>${n>1?'Buy these tickets':'Buy this ticket'}</h3><ul>${j.tix.map(x=>`<li class="tk"><span>${x.a} to ${x.b}</span><b>${money(party(x.f))}</b></li>`).join('')}<li style="justify-content:space-between"><span>Booking fee</span><b>£0.00</b></li></ul>
+   <p>${n>1?`One through ticket would be ${money(j.through)}. These trains call at every station where the tickets change, so splitting adds no extra changes.`:'We checked every calling point. Splitting this trip wouldn’t save at least £1 per person.'}</p><p style="margin-top:12px"><button data-copy="${i}">Copy journey</button></p></div></div></details>`}).join('');
+  draw(shown.find(j=>j.id===open));
+}
+function refund(){
+  const p=Math.max(0,+$('paid').value||0),m=+$('late').value||0,r=$('kind').value==='r';
+  const pc=m<15?0:m<30?(r?12.5:25):m<60?(r?25:50):m<120?(r?50:100):100;
+  $('owed').textContent=money(p*pc/100);
+  $('why').textContent=pc?`${pc}% of your ${r?'return':'single'} ticket for arriving ${m} minutes late.${m<30?' Only if your operator pays from 15 minutes.':''}`:'Delay Repay starts at 15 minutes with most operators.';
+}
+const ids=['from','to','date','time','adults','kids','card','flex'];
+const save=()=>{try{localStorage.setItem('plainfare',JSON.stringify(Object.fromEntries(ids.map(i=>[i,i==='flex'?$(i).checked:$(i).value]))))}catch{}};
+const go=()=>{save();render()};
+const opts=Object.keys(S).sort().map(n=>`<option>${n}</option>`).join('');
+$('from').innerHTML=$('to').innerHTML=opts;$('from').value='London';$('to').value='Edinburgh';
+const today=iso(new Date());$('date').min=today;$('date').value=iso(day(today,7));
+try{const o=JSON.parse(localStorage.getItem('plainfare'))||{};for(const i of ids)if(i in o&&!(i==='date'&&o[i]<today)){if(i==='flex')$(i).checked=o[i];else{const was=$(i).value;$(i).value=o[i];if(!$(i).value)$(i).value=was}}}catch{}
+$('f').addEventListener('change',e=>{if(e.target.id==='date')$('week').dataset.off=0;go()});
+for(const i of['f','d'])$(i).addEventListener('submit',e=>e.preventDefault());
+$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;go()};
+$('sort').onclick=e=>{const s=e.target.dataset.s;if(s){sort=s;open=null;render()}};
+$('week').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=[...$('week').children].indexOf(b);$('week').dataset.off=n;$('date').value=b.dataset.d;go();$('week').children[n].focus()};
+$('map').onclick=e=>{const g=e.target.closest('g');if(!g)return;$(pick).value=g.dataset.n;pick=pick==='from'?'to':'from';go()};
+$('res').addEventListener('toggle',e=>{const d=e.target;if(!d.open)return;open=shown[d.dataset.i].id;document.querySelectorAll('#res details[open]').forEach(x=>{if(x!==d)x.open=false});draw(shown[d.dataset.i])},true);
+$('res').addEventListener('click',async e=>{const i=e.target.dataset.copy;if(i===undefined)return;try{await navigator.clipboard.writeText(text(shown[i]));e.target.textContent='Copied'}catch{e.target.textContent='Copy was blocked'}});
+$('d').addEventListener('input',refund);
+render();refund();
+}
+</script></body></html>
