@@ -52,9 +52,9 @@ export function milestones(j, name) {
   const out = [];
   j.legs.forEach((l, i) => {
     const a = l.calls[0], z = l.calls.at(-1), last = i === j.legs.length - 1;
-    out.push({ t: a.dep, title: `Due to leave ${name(a.s)}`, note: `${l.operator}${a.pf ? `, platform ${a.pf}` : ''}` });
+    out.push({ t: a.dep, step: i * 2, title: `Due to leave ${name(a.s)}`, note: `${l.operator}${a.pf ? `, platform ${a.pf}` : ''}` });
     if (last && z.arr - a.dep > 25) out.push({ t: z.arr - 15, title: `Due into ${name(z.s)} in 15 minutes`, note: 'Check for delays if you’re meeting them', soon: true });
-    out.push({ t: z.arr, title: last ? `Due into ${name(z.s)}` : `Due into ${name(z.s)} to change`, note: z.pf ? `Platform ${z.pf}` : '' });
+    out.push({ t: z.arr, step: i * 2 + 1, title: last ? `Due into ${name(z.s)}` : `Due into ${name(z.s)} to change`, note: z.pf ? `Platform ${z.pf}` : '' });
   });
   return out;
 }

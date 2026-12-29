@@ -2,7 +2,7 @@
 // `known` means a published fee. Everything else is our estimate, set on the cautious side.
 export const GOV = 804e6, YEARS = 10, PERSON = 60000;
 export const COSTS = [
-  { name: 'The planner', how: 'Map, timetable, step-by-step changes, journey tracking, refunds and Buffer. Already built, so nothing more to pay.', once: 0, known: true },
+  { name: 'The planner', how: 'Map, timetable, step-by-step changes, journey tracking, check-ins, refunds and Buffer. Already built, so nothing more to pay.', once: 0, known: true },
   { name: 'Keep it online', how: '£60,000 a year for hosting, live train data, backups and the AI helper.', year: 60000 },
   { name: 'The team', how: 'people', team: true },
   { name: 'Finish the shop', how: '£300,000 for payments, ticket barcodes, accounts, refunds and phone apps.', once: 300000 },

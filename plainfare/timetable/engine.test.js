@@ -51,6 +51,6 @@ test('via joins two searches, stays on a through train, and arrive-by keeps to t
 });
 test('moving lists one entry per train at any moment, on running days only', () => {
   const T = make([5, 5, 5], [{ calls: [c(0, 600), c(1, 610, 612), c(2, 620)] }, { calls: [c(0, 600), c(2, 640)], days: 2 }, { calls: [c(0, 600), c(2, 640)], op: 2 }]);
-  const at = t => { const m = moving(T, t, t + 1), r = []; for (let i = 0; i < m.length; i += 4) if (m[i + 2] <= t && t < m[i + 3]) r.push([...m.slice(i, i + 2)]); return r; };
+  const at = t => { const m = moving(T, t, t + 1), r = []; for (let i = 0; i < m.length; i += 6) if (m[i + 2] <= t && t < m[i + 3]) r.push([...m.slice(i, i + 2)]); return r; };
   assert.deepEqual(at(605), [[0, 1]]); assert.deepEqual(at(611), [[1, 1]]); assert.deepEqual(at(619), [[1, 2]]); assert.deepEqual(at(620), []); assert.deepEqual(at(1440 + 605), [[0, 2]]);
 });

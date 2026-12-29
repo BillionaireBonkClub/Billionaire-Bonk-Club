@@ -50,3 +50,9 @@ The donation box stays hidden until `timetable/donate.js` names who receives the
 ## Buffer, the assistant
 
 `chat.js` is the window and `ask.js` turns a message into a search. The AI only fills in the search (places, times, things to avoid). `engine.js` finds the trains, so replies can't contain invented ones. As a claude.ai page it uses each visitor's own Claude account. Anywhere else, or if they decline, `basic()` handles plainly worded trips without AI. A public site would need a server endpoint with an API key, plus rate limits and a spending cap.
+
+## Showcase features
+
+- **Night:** `sky.js` works out dusk and dawn, and the map darkens to match its clock.
+- **Tap a train, ride along:** `map.js` draws a patch of map once and slides it past the train, so the ride stays smooth.
+- **Check-ins:** `checkin.js`. A traveller's code is the journey ID, a dot and six private characters. Check-ins are saved under a hash of the code, with step numbers and times only. They're shared through the page's `db` where it has one, otherwise they stay on the device. This is a demonstration, not a safety service.

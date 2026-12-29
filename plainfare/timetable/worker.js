@@ -1,9 +1,10 @@
-import { unpack, plan, moving } from './engine.js';
+import { unpack, plan, moving, legOf } from './engine.js';
 import { encodeId, decodeId } from './track.js';
 // Shared by the worker and, where workers are blocked, by the page itself
 export const planner = postMessage => { let T; return async m => {
   try {
     if (m.plan) { const r = plan(T, m.plan); for (const j of r.journeys) j.code = encodeId(T, m.plan.day, j.legs); return postMessage({ id: m.id, ...r }); }
+    if (m.ride) { const [i, day] = m.ride, t = T.trips[i], n = T.profiles[t.prof].arr.length, l = legOf(T, t, t.start, 0, n - 1), dep = l.calls[0].dep, arr = l.calls.at(-1).arr; return postMessage({ train: { day, journey: { legs: [l], dep, arr, dur: arr - dep, ch: 0, code: encodeId(T, day, [l]) } } }); }
     if (m.find) return postMessage({ found: decodeId(T, m.find) || {} });
     if (m.moving) return postMessage({ hops: moving(T, ...m.moving), span: m.moving });
     const get = async f => { const r = await fetch(new URL('data/' + f, m.base)); if (!r.ok) throw Error(f + ' ' + r.status); return r; };

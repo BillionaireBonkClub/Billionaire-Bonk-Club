@@ -144,7 +144,7 @@ export function plan(T, { from, to, day, time, rules = {} }) {
   return { journeys: arriveBy ? found.slice(-6) : wide ? found.slice(0, 6) : found, wide };
 }
 
-// Every train on the move between two times, as a flat list of [from, to, leaves, arrives]. Waiting at a
+// Every train on the move between two times, as a flat list of [from, to, leaves, arrives, train, day]. Waiting at a
 // platform counts as going from a station to itself, so each train has one entry at any moment.
 // Times are minutes after midnight on the first day of the timetable.
 export function moving(T, a, b) {
@@ -155,7 +155,7 @@ export function moving(T, a, b) {
       const s = d * 1440 + t.start; if (!(t.days / 2 ** d & 1) || s + f.arr[n - 1] <= a) continue;
       for (let i = 1; i < n; i++) {
         const u = stops[i - 1] >> 2, w = stops[i] >> 2, off = s + f.dep[i - 1], on = s + f.arr[i], go = s + f.dep[i];
-        if (off < b && on > a) out.push(u, w, off, on); if (i < n - 1 && go > on && on < b && go > a) out.push(w, w, on, go);
+        if (off < b && on > a) out.push(u, w, off, on, t.i, d); if (i < n - 1 && go > on && on < b && go > a) out.push(w, w, on, go, t.i, d);
       }
     }
   }
