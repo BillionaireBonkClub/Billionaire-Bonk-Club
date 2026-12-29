@@ -27,4 +27,6 @@ Live trains need a host that runs Node. GitHub Pages can only show the sample pl
     python3 timetable/build.py gtfs-national-rail-only.zip 2026-12-29 28
     python3 -m http.server --directory timetable
 
+`build_map.py` makes the map background from Natural Earth data; its header says which files it needs.
+
 The zip comes from the releases of github.com/planarnetwork/gb-transit. The source is under the Rail Settlement Plan data licence, so don't publish or commit `timetable/data/` until its terms have been confirmed. `server.js` doesn't serve this folder.

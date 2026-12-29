@@ -7,10 +7,15 @@ function make(stations, trains, links = []) {
   const out = [], put = n => { while (n > 127) { out.push(n & 127 | 128); n >>= 7; } out.push(n); };
   put(trains.length); for (const t of trains) { put(t.calls.length); t.calls.forEach(c => put(c[0] * 4 + (c[3] ?? 3))); }
   put(trains.length); trains.forEach((t, i) => { put(i); for (let k = 1; k < t.calls.length; k++) { put(t.calls[k][1] - t.calls[k - 1][2]); put(t.calls[k][2] - t.calls[k][1]); } });
-  put(trains.length); trains.forEach((t, i) => { put(i ? 1 : 0); put(t.calls[0][2]); put(0); put(t.split ?? 0); put(t.days ?? 1); });
-  return unpack({ stations: stations.map((c, i) => ['S' + i, 'S' + i, 0, 0, c]), operators: [['Op', 0]], links }, Uint8Array.from(out));
+  put(trains.length); for (const t of trains) { put(t.calls.length); t.calls.forEach(c => put(c[4] ?? 0)); }
+  put(trains.length); trains.forEach((t, i) => { put(i ? 1 : 0); put(t.calls[0][2]); put(0); put(t.split ?? 0); put(i); put(t.days ?? 1); });
+  return unpack({ stations: stations.map((c, i) => ['S' + i, 'S' + i, 0, 0, c]), operators: [['Op', 0]], platforms: ['', '1', '2'], links }, Uint8Array.from(out));
 }
-const c = (s, a, d = a, f) => [s, a, d, f];
+const c = (s, a, d = a, f, p) => [s, a, d, f, p];
+test('planned platforms come through', () => {
+  const T = make([5, 5], [{ calls: [c(0, 600, 600, 3, 1), c(1, 630, 630, 3, 2)] }]);
+  assert.deepEqual(search(T, [0], [1], 0, 590)[0].legs[0].calls.map(x => x.pf), ['1', '2']);
+});
 test('changes need the station minimum time', () => {
   const T = make([5, 5, 5], [{ calls: [c(0, 600), c(1, 630)] }, { calls: [c(1, 634), c(2, 660)] }, { calls: [c(1, 635), c(2, 670)] }]);
   const [j] = search(T, [0], [2], 0, 590); assert.equal(j.arr, 670); assert.equal(j.ch, 1);

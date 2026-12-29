@@ -11,8 +11,9 @@ export function unpack(net, bytes) {
     for (let i = 1; i < n; i++) { arr[i] = dep[i - 1] + num(); dep[i] = arr[i] + num(); }
     return { p, arr, dep };
   });
+  const platforms = Array.from({ length: num() }, () => Array.from({ length: num() }, num));
   let last = 0;
-  const trips = Array.from({ length: num() }, () => ({ prof: last += num(), start: num(), op: num(), split: num(), days: num() }));
+  const trips = Array.from({ length: num() }, () => ({ prof: last += num(), start: num(), op: num(), split: num(), pf: platforms[num()], days: num() }));
   const links = net.stations.map(() => []);
   net.links.forEach(([a, b, mins, from, to, days, mode]) => links[a].push({ b, mins, from, to, days, mode }));
   return { net, patterns, profiles, trips, links, cache: new Map() };
@@ -97,7 +98,7 @@ export function search(T, from, to, day, after, window = 240) {
         operator: T.net.operators[v.x.t.op][0], bus: !!T.net.operators[v.x.t.op][1], towards: v.stops.at(-1),
         divides: v.x.t.split > v.board && v.x.t.split < v.off ? v.stops[v.x.t.split] : null,
         link: v.link && { mins: v.link.mins, mode: v.link.mode, to: v.link.b },
-        calls: v.stops.slice(v.board, v.off + 1).map((s, i) => ({ s, arr: v.x.start + v.x.arr[v.board + i], dep: v.x.start + v.x.dep[v.board + i] })) });
+        calls: v.stops.slice(v.board, v.off + 1).map((s, i) => ({ s, arr: v.x.start + v.x.arr[v.board + i], dep: v.x.start + v.x.dep[v.board + i], pf: T.net.platforms[v.x.t.pf[v.board + i]] })) });
       const dep = legs[0].calls[0].dep; found.push({ legs, dep, arr: b.arr, dur: b.arr - dep, ch: legs.length - 1 });
     }
   }
