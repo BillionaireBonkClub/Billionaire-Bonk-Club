@@ -2,7 +2,7 @@
 <html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Plainfare timetable test</title>
-<meta name="claude:search" content="A private test journey planner for trains in Great Britain, built around a pan-and-zoom rail map. Search any National Rail station or tap it on the map, compare scheduled trains and follow numbered steps for each change with planned platforms. Also has a delay refund calculator and a funding plan. Bright blue sea, white land, coral route. Prices are samples. Similar to Trainline or a maps app.">
+<meta name="claude:search" content="A private test journey planner for trains in Great Britain, built around a pan-and-zoom rail map. Search any National Rail station or tap it on the map, compare scheduled trains and follow numbered steps for each change with planned platforms. Also has a delay refund calculator, a plain list of what it would cost to sell tickets, and a donations box. Bright blue sea, white land, coral route. Prices are samples. Similar to Trainline or a maps app.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--sea:#2b46f0;--ink:#0d1440;--soft:#5a6390;--line:#e3e6f7;--tint:#f1f3ff;--hot:#ff4b2b;--hotd:#c9300f}
@@ -53,11 +53,11 @@ button{cursor:pointer;border:0;border-radius:999px;background:var(--tint);font-w
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px clamp(32px,7vw,100px);align-items:center}.two>div{display:grid;gap:16px}
 .calc{background:var(--tint);border-radius:28px;padding:28px}.calc label{display:grid;gap:4px;font-size:14px;font-weight:600}.calc input,.calc select{width:100%;border:0;border-radius:14px;padding:0 14px;height:50px;background:#fff;font-weight:600}.calc .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .big{font-size:clamp(56px,8vw,88px);font-weight:800;line-height:1;letter-spacing:-.05em}
-.scale{margin:36px 0 12px;height:64px;border-radius:18px;background:#ffffff2e;position:relative}.scale i{position:absolute;left:0;top:0;bottom:0;width:2px;background:#fff}
-.scalel{display:flex;justify-content:space-between;gap:20px;font-weight:600}.scalel span:last-child{text-align:right}
-.goals{margin-top:56px;display:grid;gap:0}.goals li{display:grid;grid-template-columns:240px minmax(0,1fr) 130px;gap:6px 32px;padding:22px 0;border-top:1px solid #ffffff4d;align-items:baseline}.goals b{font-size:30px;font-weight:800;letter-spacing:-.03em}.goals span{text-align:right;font-weight:600}.goals p{margin-top:4px}
+.sub{margin-top:clamp(56px,8vw,96px);font-size:clamp(26px,3vw,38px)}.story{margin-top:28px;font-size:18px;align-items:start}.after{margin-top:28px}
+.give{margin-top:40px;background:#fff;color:var(--ink);border-radius:28px;padding:clamp(20px,3vw,36px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 56px}.give>div{display:grid;gap:12px;align-content:start;justify-items:start}.give li{padding:4px 0}.give code{background:var(--tint);border-radius:14px;padding:14px;overflow-wrap:anywhere;font-size:15px;width:100%}.pay{background:var(--hotd);color:#fff;border-radius:999px;padding:12px 22px;font-weight:700;text-decoration:none}
+.goals{margin-top:32px;display:grid;gap:0}.goals li{display:grid;grid-template-columns:240px minmax(0,1fr) 130px;gap:6px 32px;padding:22px 0;border-top:1px solid #ffffff4d;align-items:baseline}.goals b{font-size:30px;font-weight:800;letter-spacing:-.03em}.goals span{text-align:right;font-weight:600}.goals p{margin-top:4px}
 footer{padding:36px max(20px,calc((100vw - 1180px)/2));font-size:14px;color:var(--soft);display:grid;gap:8px}footer p{max-width:90ch}
-@media(max-width:860px){.app{height:auto;min-height:0;overflow:visible}#map,.mapbox{position:sticky;top:0;height:46svh}.mapbox{z-index:0}.panel{position:relative;inset:auto;width:auto;margin-top:-28px;border-radius:28px 28px 0 0;overflow:visible;box-shadow:0 -10px 30px #0d144026;min-height:60svh}.out{overflow:visible}.two{grid-template-columns:minmax(0,1fr)}.goals li{grid-template-columns:minmax(0,1fr) auto}.goals div{grid-column:1/-1;grid-row:2}.calc{padding:20px}.calc .g{grid-template-columns:repeat(2,minmax(0,1fr))}.calc .g label:last-child{grid-column:1/-1}}
+@media(max-width:860px){.give{grid-template-columns:minmax(0,1fr)}.app{height:auto;min-height:0;overflow:visible}#map,.mapbox{position:sticky;top:0;height:46svh}.mapbox{z-index:0}.panel{position:relative;inset:auto;width:auto;margin-top:-28px;border-radius:28px 28px 0 0;overflow:visible;box-shadow:0 -10px 30px #0d144026;min-height:60svh}.out{overflow:visible}.two{grid-template-columns:minmax(0,1fr)}.goals li{grid-template-columns:minmax(0,1fr) auto}.goals div{grid-column:1/-1;grid-row:2}.calc{padding:20px}.calc .g{grid-template-columns:repeat(2,minmax(0,1fr))}.calc .g label:last-child{grid-column:1/-1}}
 @media(min-width:861px){.mapbox{position:absolute;inset:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style></head><body>
@@ -77,20 +77,23 @@ footer{padding:36px max(20px,calc((100vw - 1180px)/2));font-size:14px;color:var(
 <section class="band two" id="refund"><div><h2>Late train? Get your money back</h2><p>Delay Repay pays back part of your fare whatever caused the delay. Most operators in England pay from 15 minutes, though some start at 30. Claim from the train company, usually within 28 days.</p></div>
 <div class="calc"><div class="g"><label>Ticket price (£)<input id="paid" type="number" inputmode="decimal" min="0" step="0.01" value="64.00"></label><label>Ticket<select id="kind"><option value="s">Single<option value="r">Return</select></label><label>Minutes late<input id="late" type="number" inputmode="numeric" min="0" value="42"></label></div><p class="big" id="owed" aria-live="polite"></p><p id="why"></p></div></section>
 
-<section class="band blue" id="plan"><h2>They reportedly need £800 million. Our first target is £10,000.</h2>
-<div class="scale" role="img" aria-label="A bar standing for £800 million. £25,000 is too thin to see at true scale."><i></i></div><div class="scalel"><span>£25,000, drawn much wider than it should be</span><span>£800 million</span></div>
-<p style="margin-top:20px">To be fair, a national ticketing system does far more than this page, and the £800 million comes from a post on X that we haven't confirmed. Our aim is to show how good a public rail site could feel.</p>
-<ol class="goals"><li><b>£0</b><div><h3>A planner that works</h3><p>Real scheduled trains, a proper map and clear steps for every change.</p></div><span>Done</span></li>
-<li><b>£0</b><div><h3>Live trains</h3><p>Delays, cancellations and platform changes from the official feed.</p></div><span>Next</span></li>
-<li><b>First £10,000</b><div><h3>Apply to sell tickets</h3><p>The licence application costs up to £10,000 plus VAT, and it isn't refundable.</p></div><span>Not started</span></li>
-<li><b>Up to £25,000</b><div><h3>First year's licence</h3><p>About £15,000 for the year, based on 2024–25 figures.</p></div><span>Not started</span></li>
-<li><b>Then a quote</b><div><h3>Pass the tests</h3><p>Accreditation is £1,000 a day, plus a bond based on expected sales. We don't have a total yet.</p></div><span>Not started</span></li>
-<li><b>The goal</b><div><h3>Tickets with no booking fee</h3><p>Then show the government what passengers could have.</p></div><span>One day</span></li></ol>
-<p style="margin-top:28px">We aren't taking any money, and nothing has been raised.</p></section></main>
+<section class="band blue" id="plan"><h2>We built this for next to nothing, to prove it can be done</h2>
+<div class="two story"><p>Every National Rail station, a proper map and clear steps for each change, made with AI tools and free data. The government's new rail website and app will reportedly cost up to £800 million over five years.</p>
+<p>That isn't a like-for-like comparison. A national system also has to sell every ticket, handle refunds and support millions of people, and we've only seen that figure second-hand. But finding a train should be this easy already.</p></div>
+<h2 class="sub">To make it a working site, for the people and by the people, we'd need to cover these costs</h2>
+<ol class="goals"><li><b>£0</b><div><h3>The planner</h3><p>Scheduled trains, maps, changes and delay refunds.</p></div><span>Built</span></li>
+<li><b>To be priced</b><div><h3>Keep it running</h3><p>Hosting, a web address and live train times. The live feed itself is reported to be free.</p></div><span>Next</span></li>
+<li><b>Up to £12,000</b><div><h3>Apply to sell tickets</h3><p>Up to £10,000 plus VAT. It isn't refunded if we're turned down.</p></div><span>One-off</span></li>
+<li><b>Up to £15,000</b><div><h3>Ticket licence</h3><p>The first year's fee. It's paid every year.</p></div><span>Yearly</span></li>
+<li><b>£1,000 a day</b><div><h3>Testing and approval</h3><p>The rail industry checks that tickets are sold correctly. We don't know how many days it takes yet.</p></div><span>One-off or more</span></li>
+<li><b>The big one</b><div><h3>A bond</h3><p>A financial guarantee in case we fail. It's usually about six to eight weeks of ticket sales. One industry document suggests £300,000 to £500,000, and we need to find out what a small new site would pay.</p></div><span>Size unknown</span></li></ol>
+<p class="after"><strong>That's up to £27,000 in known fees, before testing, the bond and running costs.</strong> We won't collect money for a ticket licence until we know we could meet the bond. If we can't, we could stay a free planner and send people to a licensed ticket seller.</p>
+<div class="give"><div id="give"></div><div><h3>What a donation is</h3><ul><li>A gift to help build and run the site.</li><li>Not an investment, a share or a coin. You won't get money back from it.</li><li>Not a charity donation, so there's no Gift Aid.</li></ul></div></div>
+</section></main>
 <footer><p>Private test. Train times and platforms are scheduled, not live, and leave out bank holiday changes and later engineering work. Prices are invented samples. For a real trip, check <a href="https://www.nationalrail.co.uk/">National Rail</a>.</p>
 <p>Timetable from Rail Delivery Group, converted by <a href="https://github.com/planarnetwork/gb-transit">Planar Network</a>. Station locations from NaPTAN under the Open Government Licence v3.0. Map from Natural Earth. Not connected to Trainline, Great British Railways or National Rail.</p></footer>
 <script type="module">
-import{makeMap}from'./map.js';import{changeSteps}from'./steps.js';
+import{makeMap}from'./map.js';import{changeSteps}from'./steps.js';import{DONATE,donateBox}from'./donate.js';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},dur=m=>(m>59?Math.floor(m/60)+'h ':'')+(m%60||m<60?m%60+'m':''),money=n=>'£'+n.toFixed(2);
 const date=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),plus=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)},gap=(a,b)=>Math.round((date(b)-date(a))/864e5),long=s=>date(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
@@ -187,6 +190,7 @@ $('res').onclick=e=>{const b=e.target.closest('.j');if(b){one=shown[b.dataset.i]
 if(matchMedia('(hover:hover)').matches)$('res').addEventListener('pointerover',e=>{const b=e.target.closest('.j');if(b&&!one)map.show(shown[b.dataset.i],false)});
 $('one').onclick=e=>{if(e.target.id==='back'){const j=one;one=null;view();$('res').children[shown.indexOf(j)]?.focus();return}const m=e.target.dataset.map;if(m){map.focus([...new Set(m.split(',').map(Number))]);if(!wide.matches)scrollTo({top:0,behavior:'smooth'})}};
 $('in').onclick=()=>map.zoom(1.6);$('outz').onclick=()=>map.zoom(1/1.6);$('home').onclick=()=>{const j=one||shown[0];j?map.show(j):map.home()};
+$('give').innerHTML=donateBox(DONATE);if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(DONATE.wallet);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy was blocked, select it above'}};
 function refund(){const p=Math.max(0,+$('paid').value||0),m=+$('late').value||0,r=$('kind').value==='r',pc=m<15?0:m<30?(r?12.5:25):m<60?(r?25:50):m<120?(r?50:100):100;
   $('owed').textContent=money(p*pc/100);$('why').textContent=pc?`${pc}% of your ${r?'return':'single'} ticket for arriving ${m} minutes late.${m<30?' Only if your operator pays from 15 minutes.':''}`:'Delay Repay starts at 15 minutes with most operators.'}
 for(const i of['paid','kind','late'])$(i).addEventListener('input',refund);refund();
