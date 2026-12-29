@@ -109,7 +109,9 @@ function list(){
   <div><h3>Sample ${j.tix.length>1?'tickets':'ticket'}</h3><ul>${j.tix.map(t=>`<li class="tk"><span>${esc(name(t.a))} to ${esc(name(t.b))}</span><b>${money(t.f)}</b></li>`).join('')}</ul><p class="note">These prices are invented to show how the page would work. They aren't what you would pay.</p></div></div></details>`}).join('');
   draw(shown.find(j=>key(j)===open));
 }
-const worker=new Worker(new URL('worker.js',import.meta.url),{type:'module'});
+const base=new URL('.',import.meta.url).href;let send,local=false;
+// Search in a worker; if the viewer blocks workers, search on this page instead
+async function here(){if(local)return;local=true;try{const{planner}=await import('./worker.js'),go=planner(got);send=m=>setTimeout(()=>go(m),30);send({base})}catch(e){got({error:e.message})}}
 function run(){
   if(!net)return;
   for(const i of['from','to'])if(!chosen[i]){$('msg').textContent=`Choose a station from the list for “${i==='from'?'From':'To'}”.`;$(i).focus();return}
@@ -118,7 +120,7 @@ function run(){
   if(day<0||day>=net.days||isNaN(h)){$('msg').textContent=`Choose a time and a date from ${long($('date').min)} to ${long($('date').max)}.`;return}
   try{localStorage.setItem('plainfare-real',JSON.stringify({a:a.code,b:b.code,t:$('time').value,ds}))}catch{}
   $('rt').textContent=`${a.name} to ${b.name}`;$('msg').textContent='Searching…';$('res').style.opacity=.4;
-  worker.postMessage({id:++ask,search:[a.of,b.of,day,h*60+m,180]});
+  send({id:++ask,search:[a.of,b.of,day,h*60+m,180]});
 }
 function ready(n){
   net=n;const busy=new Map();
@@ -135,7 +137,7 @@ function ready(n){
   $('asof').textContent=`Private test. Scheduled times as published on ${long(net.asOf)}, for travel up to ${long(hi)}. Not live. Prices are samples.`;
   $('go').disabled=false;if(lo>hi){$('rt').textContent='This timetable has run out';$('msg').textContent='The test data needs refreshing.';return}draw();run();
 }
-worker.onmessage=({data:m})=>{
+function got(m){
   if(m.loaded)return $('msg').textContent=`${(m.loaded/1e6).toFixed(1)} MB loaded`;
   if(m.net)return ready(m.net);
   if(m.error){if(m.id&&m.id!==ask)return;$('msg').textContent=net?'That search failed. Please try again.':'The timetable could not be loaded. Reload the page to try again.';$('res').style.opacity=1;console.error(m.error);return}
@@ -143,8 +145,7 @@ worker.onmessage=({data:m})=>{
   shown=m.journeys;const d=$('date').value,md=d.slice(5),hol=md==='01-01'?' It’s New Year’s Day: this data doesn’t show bank holiday changes, and many of these trains won’t run.':d==='2027-01-04'?' It’s a bank holiday in Scotland: some trains there may differ.':'';
   $('msg').innerHTML=(shown.length?`${long(d)}, leaving ${hm(toMin())} to ${hm(toMin()+180)}.`:`No journeys found leaving ${hm(toMin())} to ${hm(toMin()+180)} on ${long(d)}. Try earlier or later trains.`)+(hol?`<span class="warn">${hol}</span>`:'');
   $('res').style.opacity=1;list();
-};
-worker.onerror=e=>{$('msg').textContent='The timetable could not be loaded. Reload the page to try again.';console.error(e.message)};
+}
 const toMin=()=>{const[h,m]=$('time').value.split(':').map(Number);return h*60+m};
 const move=n=>{let t=toMin()+n,d=$('date').value;if(t<0){d=plus(d,-1);t+=1440}else if(t>=1440){d=plus(d,1);t-=1440}if(d<$('date').min||d>$('date').max){$('msg').textContent='That is outside the dates in this test.';return}$('date').value=d;$('time').value=hm(t);run()};
 $('early').onclick=()=>move(-180);$('later').onclick=()=>move(180);
@@ -154,5 +155,5 @@ for(const i of['date','time'])$(i).addEventListener('change',run);
 for(const i of['adults','kids','card'])$(i).addEventListener('change',()=>shown.length&&list());
 $('sort').onclick=e=>{const s=e.target.dataset.s;if(s){sort=s;open=null;list()}};
 $('res').addEventListener('toggle',e=>{const d=e.target;if(!d.open||d.dataset.i===undefined)return;const j=shown[d.dataset.i];open=key(j);document.querySelectorAll('#res>details[open]').forEach(x=>{if(x!==d)x.open=false});draw(j)},true);
-worker.postMessage({base:new URL('.',import.meta.url).href});
+try{const w=new Worker(new URL('worker.js',import.meta.url),{type:'module'});w.onmessage=e=>{if(!local)got(e.data)};w.onerror=()=>net||here();send=m=>w.postMessage(m);send({base})}catch{here()}
 </script></body></html>
