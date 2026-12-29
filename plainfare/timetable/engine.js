@@ -13,13 +13,20 @@ export function unpack(net, bytes) {
   });
   const platforms = Array.from({ length: num() }, () => Array.from({ length: num() }, num));
   let last = 0;
-  const trips = Array.from({ length: num() }, () => ({ prof: last += num(), start: num(), op: num(), split: num(), pf: platforms[num()], days: num() }));
+  const trips = Array.from({ length: num() }, (_, i) => ({ i, prof: last += num(), start: num(), op: num(), split: num(), pf: platforms[num()], days: num() }));
   const links = net.stations.map(() => []);
   net.links.forEach(([a, b, mins, from, to, days, mode]) => links[a].push({ b, mins, from, to, days, mode }));
   return { net, patterns, profiles, trips, links, cache: new Map() };
 }
 
-function dayOf(T, day) {
+// One train ride between two of its stops. `ref` says which train on which day, for journey IDs
+export function legOf(T, t, start, on, off, link = null) {
+  const f = T.profiles[t.prof], stops = T.patterns[f.p].map(v => v >> 2), [operator, bus] = T.net.operators[t.op];
+  return { operator, bus: !!bus, towards: stops.at(-1), divides: t.split > on && t.split < off ? stops[t.split] : null, link, ref: [t.i, start < t.start ? 1 : 0, on, off],
+    calls: stops.slice(on, off + 1).map((s, i) => ({ s, arr: start + f.arr[on + i], dep: start + f.dep[on + i], pf: T.net.platforms[t.pf[on + i]] })) };
+}
+
+export function dayOf(T, day) {
   if (T.cache.has(day)) return T.cache.get(day);
   const byPattern = new Map();
   for (const t of T.trips) for (const back of [0, 1]) { // yesterday's trains can still be running
@@ -101,11 +108,7 @@ export function search(T, from, to, day, after, window = 240, rules = {}) {
     }
     for (const b of best) if (b) {
       const legs = [];
-      for (let v = b.via; v; v = v.prev) legs.unshift({
-        operator: T.net.operators[v.x.t.op][0], bus: !!T.net.operators[v.x.t.op][1], towards: v.stops.at(-1),
-        divides: v.x.t.split > v.board && v.x.t.split < v.off ? v.stops[v.x.t.split] : null,
-        link: v.link && { mins: v.link.mins, mode: v.link.mode, to: v.link.b },
-        calls: v.stops.slice(v.board, v.off + 1).map((s, i) => ({ s, arr: v.x.start + v.x.arr[v.board + i], dep: v.x.start + v.x.dep[v.board + i], pf: T.net.platforms[v.x.t.pf[v.board + i]] })) });
+      for (let v = b.via; v; v = v.prev) legs.unshift(legOf(T, v.x.t, v.x.start, v.board, v.off, v.link && { mins: v.link.mins, mode: v.link.mode, to: v.link.b }));
       const dep = legs[0].calls[0].dep; found.push({ legs, dep, arr: b.arr, dur: b.arr - dep, ch: legs.length - 1 });
     }
   }
@@ -129,7 +132,7 @@ export function plan(T, { from, to, day, time, rules = {} }) {
         const f = j.legs[0], stay = f.operator === end.operator && f.calls[0].dep === end.calls.at(-1).dep && f.towards === end.towards;
         j.stay = stay; return stay || j.dep >= a.arr + T.net.stations[s][4] + (rules.extra || 0); }).sort((x, y) => x.arr - y.arr || y.dep - x.dep)[0];
       if (!b) continue;
-      const legs = b.stay ? [...a.legs.slice(0, -1), { ...end, calls: [...end.calls.slice(0, -1), { ...end.calls.at(-1) }, ...b.legs[0].calls.slice(1)], link: b.legs[0].link }, ...b.legs.slice(1)] : [...a.legs, ...b.legs];
+      const legs = b.stay ? [...a.legs.slice(0, -1), { ...end, ref: [...end.ref.slice(0, 3), b.legs[0].ref[3]], calls: [...end.calls.slice(0, -1), { ...end.calls.at(-1) }, ...b.legs[0].calls.slice(1)], link: b.legs[0].link }, ...b.legs.slice(1)] : [...a.legs, ...b.legs];
       const j = { legs, dep: a.dep, arr: b.arr, dur: b.arr - a.dep, ch: legs.length - 1 };
       if (rules.maxTrains && legs.length > rules.maxTrains) continue;
       out.push(j);
@@ -139,4 +142,22 @@ export function plan(T, { from, to, day, time, rules = {} }) {
   let found = go(arriveBy ? time - start + 1 : 180), wide = false;
   if (!found.length && custom && !arriveBy) { found = go(1440 - start); wide = found.length > 0; }
   return { journeys: arriveBy ? found.slice(-6) : wide ? found.slice(0, 6) : found, wide };
+}
+
+// Every train on the move between two times, as a flat list of [from, to, leaves, arrives]. Waiting at a
+// platform counts as going from a station to itself, so each train has one entry at any moment.
+// Times are minutes after midnight on the first day of the timetable.
+export function moving(T, a, b) {
+  const out = [];
+  for (const t of T.trips) {
+    if (T.net.operators[t.op][1]) continue; const f = T.profiles[t.prof], n = f.arr.length, stops = T.patterns[f.p];
+    for (let d = Math.max(0, Math.floor((a - t.start - f.arr[n - 1]) / 1440)); d * 1440 + t.start < b; d++) {
+      const s = d * 1440 + t.start; if (!(t.days / 2 ** d & 1) || s + f.arr[n - 1] <= a) continue;
+      for (let i = 1; i < n; i++) {
+        const u = stops[i - 1] >> 2, w = stops[i] >> 2, off = s + f.dep[i - 1], on = s + f.arr[i], go = s + f.dep[i];
+        if (off < b && on > a) out.push(u, w, off, on); if (i < n - 1 && go > on && on < b && go > a) out.push(w, w, on, go);
+      }
+    }
+  }
+  return Int32Array.from(out);
 }

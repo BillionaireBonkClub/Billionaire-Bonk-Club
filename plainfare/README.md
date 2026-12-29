@@ -33,11 +33,19 @@ The zip comes from the releases of github.com/planarnetwork/gb-transit. The sour
 
 ## Donations
 
-Donations stay closed until `timetable/donate.js` names who receives the money and has a wallet address with its network, or an https card donation link. Only put public details there, never a private key or recovery phrase.
+The donation box stays hidden until `timetable/donate.js` names who receives the money and has a wallet address with its network, or an https card donation link. Only put public details there, never a private key or recovery phrase.
 
 ## Map
 
 `build_tracks.py` traces the real track between stations and `build_map.py` makes the coast, towns, water and hills. Each file's header lists its inputs: Overture Maps extracts (ODbL, from OpenStreetMap) and AWS terrain tiles. Run `build.py` first. Keep the credits in the page footer.
+
+## Journey IDs
+
+`track.js` packs the day, trains and stops of a trip into a short ID with a check number, so nothing is stored and no names are involved. An ID only works with the timetable it was made from: rebuilding `timetable.bin` breaks old ones, so a public site should save journeys on a server instead. Following a trip shows where the timetable says it should be. Live delays need the Live Departure Board key and a link from the tracker to `server.js`. Alerts pop up while the page is open, or go into a calendar file.
+
+## The £804 million comparison
+
+`costs.js` holds every figure. `known` marks published fees; the rest are our estimates. The £804 million is the maximum including VAT, over up to ten years with extensions. We've only read the tender through search results, so check it at the source before launch.
 
 ## Buffer, the assistant
 

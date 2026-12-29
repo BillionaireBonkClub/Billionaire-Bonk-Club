@@ -1,8 +1,11 @@
-import { unpack, plan } from './engine.js';
+import { unpack, plan, moving } from './engine.js';
+import { encodeId, decodeId } from './track.js';
 // Shared by the worker and, where workers are blocked, by the page itself
 export const planner = postMessage => { let T; return async m => {
   try {
-    if (m.plan) return postMessage({ id: m.id, ...plan(T, m.plan) });
+    if (m.plan) { const r = plan(T, m.plan); for (const j of r.journeys) j.code = encodeId(T, m.plan.day, j.legs); return postMessage({ id: m.id, ...r }); }
+    if (m.find) return postMessage({ found: decodeId(T, m.find) || {} });
+    if (m.moving) return postMessage({ hops: moving(T, ...m.moving), span: m.moving });
     const get = async f => { const r = await fetch(new URL('data/' + f, m.base)); if (!r.ok) throw Error(f + ' ' + r.status); return r; };
     get('rail.json').then(r => r.json()).then(rail => postMessage({ rail }), () => {});
     get('tracks.bin').then(r => r.arrayBuffer()).then(tracks => postMessage({ tracks }), () => {});

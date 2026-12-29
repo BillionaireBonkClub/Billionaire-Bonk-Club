@@ -31,7 +31,7 @@ export function joinTracks(a, b) {
   return a;
 }
 
-export function makeMap(canvas, { onPick, pad }) {
+export function makeMap(canvas, { onPick, pad, live }) {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let W = 1, H = 1, dpr = 1, v = { x: 300, y: 560, k: .6 }, net, XY = [], land, rail, raw, ways = new Map(), via = new Map(), fine, rough, route = null, shown = 1, anim = 0, order = [], relief = null;
   const img = new Image(); img.onload = () => { relief = img; paint(); }; img.src = new URL('data/relief.webp', import.meta.url).href;
@@ -41,7 +41,8 @@ export function makeMap(canvas, { onPick, pad }) {
   const at = s => XY[s], sx = x => (x - v.x) * v.k + W / 2, sy = y => (y - v.y) * v.k + H / 2;
   const trail = (l, p = new Path2D()) => { l.forEach((q, i) => i ? p.lineTo(...q) : p.moveTo(...q)); return p; };
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  function draw() {
+  function draw() { base(); dots(); }
+  function base() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.sea; g.fillRect(0, 0, W, H);
     const k = v.k * dpr; g.setTransform(k, 0, 0, k, (W / 2 - v.x * v.k) * dpr, (H / 2 - v.y * v.k) * dpr);
     g.lineJoin = g.lineCap = 'round';
@@ -53,6 +54,8 @@ export function makeMap(canvas, { onPick, pad }) {
       g.globalAlpha = .8; g.fillStyle = C.town; g.fill(land.towns); g.globalAlpha = 1; g.fillStyle = C.water; g.fill(land.water);
     }
     if (fine) { g.globalAlpha = route ? .5 : .8; g.strokeStyle = C.rail; g.lineWidth = Math.min(2.6, .7 + v.k * .16) / v.k; g.stroke(v.k > 3 ? fine : rough); g.globalAlpha = 1; }
+    for (const [x0, x1, y0, y1, X0, Y0, X1, Y1] of [[2.3, 3.4, 53, 48, 2.3, 0, 3.4, 0], [-6, 5, 49.45, 49, 0, 49.45, 0, 49]]) { // the map data stops here, so fade it out
+      const f = X0 ? g.createLinearGradient(px(X0), 0, px(X1), 0) : g.createLinearGradient(0, py(Y0), 0, py(Y1)); f.addColorStop(0, C.sea + '00'); f.addColorStop(.85, C.sea); g.fillStyle = f; g.fillRect(px(x0), py(y0), px(x1) - px(x0) + 900, py(y1) - py(y0) + 900); }
     let head = null;
     if (route) {
       for (const w of route.walks) { g.strokeStyle = C.ink; g.setLineDash([1 / v.k, 8 / v.k]); g.lineWidth = 4.5 / v.k; g.beginPath(); g.moveTo(...w[0]); g.lineTo(...w[1]); g.stroke(); }
@@ -102,6 +105,26 @@ export function makeMap(canvas, { onPick, pad }) {
     if (head) { g.beginPath(); g.arc(sx(head[0][0]), sy(head[0][1]), 9, 0, 7); g.fillStyle = head[1]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.stroke(); }
     late.forEach(f => f());
   }
+  // Trains, on their own canvas above the map so the map itself isn't redrawn for every frame
+  const o = live.getContext('2d'), lines = new Map(); let hops = null, now = 0, fade = 0, mark = null;
+  function line(a, b) {
+    const id = a * 4096 + b; if (lines.has(id)) return lines.get(id);
+    const p = a === b ? [ways.get(a + '-' + b)?.[0] || at(a)] : trace([{ s: a }, { s: b }]).pts, d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i - 1] + dist(p[i], p[i - 1]));
+    const l = p.length && p[0] ? { p, d, L: d.at(-1) } : null; lines.set(id, l); return l;
+  }
+  const along = (l, q) => { if (q <= 0) return l.p[0]; if (q >= l.L) return l.p.at(-1); let i = 1, hi = l.d.length - 1; while (i < hi) { const m = (i + hi) >> 1; l.d[m] < q ? i = m + 1 : hi = m; } const f = (q - l.d[i - 1]) / (l.d[i] - l.d[i - 1] || 1), a = l.p[i - 1], b = l.p[i]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+  function dots() {
+    o.setTransform(dpr, 0, 0, dpr, 0, 0); o.clearRect(0, 0, W, H);
+    if (mark && route && fine) { const l = line(mark[0], mark[1]), h = l && along(l, l.L * mark[2]); if (h) { const X = sx(h[0]), Y = sy(h[1]), u = calm ? .3 : (performance.now() / 1800) % 1; o.globalAlpha = (1 - u) * .7; o.fillStyle = LEG[0]; o.beginPath(); o.arc(X, Y, 11 + 20 * u, 0, 7); o.fill(); o.globalAlpha = 1; o.beginPath(); o.arc(X, Y, 11, 0, 7); o.fill(); o.strokeStyle = '#fff'; o.lineWidth = 4; o.stroke(); } }
+    if (!hops || !fine || route) { fade = 0; return; }
+    fade = Math.min(1, fade + .03); const long = Math.min(26, 2.4 + v.k * 1.7) / v.k, w = Math.min(7, 1.3 + Math.min(v.k, 2) * 1.1 + v.k * .2), p = new Path2D();
+    for (let i = 0; i < hops.length; i += 4) {
+      const a = hops[i + 2], b = hops[i + 3]; if (now < a || now >= b) continue; const l = line(hops[i], hops[i + 1]); if (!l) continue;
+      const f = (now - a) / (b - a), e = f + .35 * (f * f * (3 - 2 * f) - f), q = l.L * e, h = along(l, q), X = sx(h[0]), Y = sy(h[1]); if (X < -20 || Y < -20 || X > W + 20 || Y > H + 20) continue;
+      const t = along(l, q - long); p.moveTo(sx(t[0]), sy(t[1])); p.lineTo(X + .01, Y);
+    }
+    o.lineCap = o.lineJoin = 'round'; o.globalAlpha = fade; o.strokeStyle = '#fff'; o.lineWidth = w + (v.k < 1.3 ? 1.2 : 2.4); o.stroke(p); o.strokeStyle = LEG[0]; o.lineWidth = w; o.stroke(p); o.globalAlpha = 1;
+  }
   let queued = false; const paint = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
   const clamp = z => Math.max(.35, Math.min(140, z));
   function fly(to, reveal) {
@@ -131,6 +154,8 @@ export function makeMap(canvas, { onPick, pad }) {
   let last = null, spot = null;
   const api = {
     home, zoom, paint,
+    trains(list) { hops = list; }, tick(t) { now = t; dots(); }, mark(h) { mark = h; dots(); },
+    count() { let n = 0; if (hops) for (let i = 0; i < hops.length; i += 4) if (now >= hops[i + 2] && now < hops[i + 3]) n++; return n; },
     data(m) {
       if (m.net) { net = m.net; const own = net.stations.map(s => s[2] ? [px(s[3]), py(s[2])] : null); XY = own; order = net.stations.map((_, i) => i).sort((a, b) => net.stations[b][5] - net.stations[a][5]); }
       if (m.land) { const line = reader(m.shapes, 1e4), some = n => Array.from({ length: n }, line), gb = some(m.land.gb), near = some(m.land.near); land = { all: path([...gb, ...near]), near: path(near), towns: path(some(m.land.towns)), water: path(some(m.land.water)), names: m.land.names }; }
@@ -162,7 +187,7 @@ export function makeMap(canvas, { onPick, pad }) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), e.offsetX, e.offsetY); }, { passive: false });
   canvas.addEventListener('keydown', e => { const d = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key]; if (d) { e.preventDefault(); anim++; shown = 1; v.x += d[0] / v.k; v.y += d[1] / v.k; paint(); } else if (e.key === '+' || e.key === '=') zoom(1.4); else if (e.key === '-') zoom(1 / 1.4); });
   let first = true;
-  new ResizeObserver(() => { W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); canvas.width = W * dpr; canvas.height = H * dpr; if (first && W > 1) { first = false; home(); } draw(); }).observe(canvas);
+  new ResizeObserver(() => { W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); canvas.width = W * dpr; canvas.height = H * dpr; live.width = W * dpr; live.height = H * dpr; if (first && W > 1) { first = false; home(); } draw(); }).observe(canvas);
   document.fonts?.ready.then(paint);
   return api;
 }

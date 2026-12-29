@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { unpack, search, plan } from './engine.js';
+import { unpack, search, plan, moving } from './engine.js';
 
 // A made-up network, packed the same way as build.py
 function make(stations, trains, links = []) {
@@ -48,4 +48,9 @@ test('via joins two searches, stays on a through train, and arrive-by keeps to t
   const a = plan(T, { from: [0], to: [2], day: 0, time: 590, rules: { via: [1] } }).journeys;
   assert.deepEqual(a.map(j => [j.dep, j.arr, j.ch]), [[600, 640, 0], [700, 750, 1]]); assert.equal(a[0].legs[0].calls.length, 3);
   assert.deepEqual(plan(T, { from: [0], to: [2], day: 0, time: 640, rules: { arriveBy: true } }).journeys.map(j => j.arr), [630]);
+});
+test('moving lists one entry per train at any moment, on running days only', () => {
+  const T = make([5, 5, 5], [{ calls: [c(0, 600), c(1, 610, 612), c(2, 620)] }, { calls: [c(0, 600), c(2, 640)], days: 2 }, { calls: [c(0, 600), c(2, 640)], op: 2 }]);
+  const at = t => { const m = moving(T, t, t + 1), r = []; for (let i = 0; i < m.length; i += 4) if (m[i + 2] <= t && t < m[i + 3]) r.push([...m.slice(i, i + 2)]); return r; };
+  assert.deepEqual(at(605), [[0, 1]]); assert.deepEqual(at(611), [[1, 1]]); assert.deepEqual(at(619), [[1, 2]]); assert.deepEqual(at(620), []); assert.deepEqual(at(1440 + 605), [[0, 2]]);
 });
